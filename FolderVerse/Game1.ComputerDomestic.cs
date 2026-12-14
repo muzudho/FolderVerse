@@ -181,6 +181,7 @@ public partial class Game1
     private bool UpdateComputerDomestic(double elapsed,bool skip)
     {
         if(_computerDomesticNodes==null)return false;
+        _animationTime+=(float)elapsed;
         UpdateDomesticSlide((float)elapsed);
         _computerDomesticAge+=elapsed;
         do
@@ -267,16 +268,33 @@ public partial class Game1
         {
             const float swingDuration=.4f;
             float swing=Math.Clamp(swingDuration-(float)(_computerDomesticAge-_computerDomesticClickAge),0,swingDuration);
-            if(_computerDomesticStage==0 || _computerDomesticStage==4 && swing==0)return;
-            var target=_computerAssemblySteps!=null?_pointer:swing>0?_computerDomesticPoint:_computerDomesticStage switch
+            Point? target=_computerAssemblySteps!=null?_pointer:swing>0?_computerDomesticPoint:_computerDomesticStage switch
             {
+                0 when ComputerExhibition=>AutoDomesticNodePoint(_computerDomesticNodes[_computerDomesticIndex]),
+                0=>null,
                 1=>ComputerHangarPoint,
                 2 when _computerDomesticAge>=ComputerCheckClickTime-.6 && CanMarkComputerDomesticNode=>NodeCheckButton.Center,
                 3=>InspectorClose.Center,
+                4=>null,
                 _=>_computerDomesticPoint
             };
+            if(target is not Point point)return;
+            var cursor=point.ToVector2();
+            if(ComputerExhibition && swing==0 && _computerAssemblySteps==null)
+            {
+                var origin=_computerDomesticStage==0?cursor+new Vector2(90,80):_computerDomesticPoint.ToVector2();
+                double duration=_computerDomesticStage==0?ComputerViewLeadIn:.35;
+                double travelAge=_computerDomesticStage switch
+                {
+                    0=>_computerDomesticAge,
+                    2=>_computerDomesticAge-(ComputerCheckClickTime-.6),
+                    3=>_computerDomesticAge-ComputerCheckClickTime-swingDuration,
+                    _=>_computerDomesticAge-_computerDomesticClickAge-swingDuration
+                };
+                cursor=Vector2.SmoothStep(origin,cursor,Math.Clamp((float)(travelAge/duration),0,1));
+            }
             _spriteBatch.Begin(transformMatrix:transform);
-            DrawDemoHand(target.ToVector2(),swing);
+            DrawDemoHand(cursor,swing);
             _spriteBatch.End();
             return;
         }

@@ -52,7 +52,7 @@ public partial class Game1
         if(_countrySettingsOpen)_lastAutoSaveTurn=-1;
         _autoPaused=false;_autoPausePage=0;_countrySettingsOpen=_statusMenuOpen=false;
         if(_autoPauseComputerOnly && !_setup.ComputerOnly){
-            _autoPlay=false;_autoStepAge=_autoDomesticAge=0;_autoDomesticStage=0;
+            _autoPlay=false;_autoStepAge=0;ResetAutoDomestic();
             int human=_setup.TurnPlayers().FirstOrDefault(-1);
             if(human>=0){
                 if(_computerDomesticNodes!=null || _computerMarches!=null){_computerViewRuler=human;_computerViewLeader=human;}

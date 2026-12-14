@@ -18,10 +18,11 @@ sealed class AutoPauseUi:Game1
     void Ready(){
         Set("_autoPaused",false);Set("_autoPlay",false);Set("_countrySettingsOpen",false);Set("_computerDomesticNodes",null!);Set("_computerMarches",null!);Set("_conquestOverview",false);
         Call("ResetInspector");w.SetParticipantCounts(0,20);w.SetWorld(0);w.SetCast(123);w.SetPlacement(456);w.SelectPlayer(0);
+        Set("_paperReadTurn",w.Population.Turn);Set("_paperReadCountry",w.PlayerSlot);
         Set("_screen",Enum.Parse(Get("_screen").GetType(),"WorldStatus"));Set("_lastCutInPhase","内政フェーズ");Set("_cutInStarted",0d);
         ((CubeNet)Get("_net")).Home(w);((WorldPreview)Get("_world")).ShowSetup(w,true);
     }
-    protected override void LoadContent(){Content.RootDirectory=Path.Combine(AppContext.BaseDirectory,"Content");base.LoadContent();w=(WorldSetup)Get("_setup");Set("_autoSaveEnabled",false);Set("_conquestOverviewEnabled",false);}
+    protected override void LoadContent(){Window.Position=new(-3000,-3000);Content.RootDirectory=Path.Combine(AppContext.BaseDirectory,"Content");base.LoadContent();w=(WorldSetup)Get("_setup");Set("_autoSaveEnabled",false);Set("_conquestOverviewEnabled",false);}
     protected override void Update(GameTime time){}
     protected override void Draw(GameTime time){
         if(frame==0){Ready();Input(.5);Check((bool)Get("_autoPlay") && w.ActiveCount==20 && !w.IsHumanPlayer(0) && w.ManualRulers().Length==0,"0/20 automatically starts with no implicit human in slot zero");Input(2.1);Check((int)Get("_autoDomesticStage")==1,"The first computer operates without a user's turn-end click");Set("_autoAge",.6d);}
@@ -79,17 +80,49 @@ sealed class AutoPauseUi:Game1
             Input(2.1);
             Check((int)Get("_populationNode")==-1,"AUTO does not open an inspector for a nonfunctional point");
             Input(2.1);
+            Input(.5);
             Check(w.Campaign.Phase==CampaignPhase.Delivery,"AUTO proceeds to delivery when no point can be inspected");
         }
         if(frame==13){
             Ready();Input(2.1);
             Check((int)Get("_populationNode")>=0,"AUTO opens a functional point");
             Input(2.1);Call("ResetInspector");Input(2.1);
+            Input(.5);
             Check(w.Campaign.Phase==CampaignPhase.Delivery,"AUTO proceeds to delivery if the inspector is cleared before opening the hangar");
+        }
+        if(frame==14){
+            Ready();Set("_domesticSlide",0f);Set("_statusGlobe",false);
+            Input(.1);var first=(Vector2)Get("_autoDomesticCursor");
+            Input(.6);var moved=(Vector2)Get("_autoDomesticCursor");
+            Check(first!=moved && (float)Get("_autoDomesticSwing")==0 && (int)Get("_populationNode")==-1,
+                "The exhibition cursor approaches a map node before opening it");
+            var target=(Point)Call("AutoDomesticTarget");
+            Click(new(10,10));Input(20);
+            Check((bool)Get("_autoPaused") && Get("_autoDomesticCursor").Equals(moved),"Pausing freezes the exhibition cursor in flight");
+            Click(Bounds("AutoPauseClose").Center);Input(1.4);
+            Check((int)Get("_populationNode")>=0 && Get("_autoDomesticCursor").Equals(target.ToVector2()) &&
+                (float)Get("_autoDomesticSwing")>0,"Resuming clicks the map node and shows the click at its hotspot");
+            Check((Point)Get("_pointer")!=target,"The exhibition cursor leaves the user's pointer independent");
+        }
+        if(frame==15){
+            Input(2.1);Check((float)Get("_autoDomesticSwing")==0,"The hidden transport panel does not show a fake click");
+            var target=(Point)Call("AutoDomesticTarget");
+            Input(2.1);
+            Check((bool)Get("_nodeAssemblyOpen") && Get("_autoDomesticCursor").Equals(target.ToVector2()) &&
+                (float)Get("_autoDomesticSwing")>0,"The warehouse opens with a click at its visible tab");
+        }
+        if(frame==16){
+            Input(2.1);Check((float)Get("_autoDomesticSwing")==0,"Bulk assembly does not show a fake click");
+            Input(2.1);Input(2.1);Input(.5);Input(1.6);
+            Check(w.Campaign.Phase==CampaignPhase.Domestic && (float)Get("_autoDomesticSwing")>0,
+                "End turn shows a press on the domestic screen before release");
+            Input(.5);
+            Check(w.Campaign.Phase==CampaignPhase.Delivery && Get("_autoDomesticCursor")==null,
+                "The cursor clears when the automatic turn is submitted");
         }
         base.Draw(new GameTime(TimeSpan.FromSeconds(100+frame),TimeSpan.Zero));
         var pp=GraphicsDevice.PresentationParameters;var pixels=new Color[pp.BackBufferWidth*pp.BackBufferHeight];GraphicsDevice.GetBackBufferData(pixels);
         using(var texture=new Texture2D(GraphicsDevice,pp.BackBufferWidth,pp.BackBufferHeight)){texture.SetData(pixels);using var file=File.Create(Path.Combine(AppContext.BaseDirectory,$"auto-pause-{frame}.png"));texture.SaveAsPng(file,texture.Width,texture.Height);}
-        if(frame++==13){Console.WriteLine("PASS: AUTO pause, takeover, resume, and delivery with no valid inspector.");Exit();}
+        if(frame++==16){Console.WriteLine("PASS: AUTO pause, takeover, resume, delivery, and exhibition cursor.");Exit();}
     }
 }
