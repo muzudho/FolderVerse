@@ -54,7 +54,7 @@ public partial class Game1
         DrawConquestLocationCaption();
         int eliminated=Enumerable.Range(0,_setup.ActiveCount).Count(r=>!_setup.Relations.Powered[r]);
         int followers=Enumerable.Range(0,_setup.ActiveCount).Count(r=>_setup.Relations.Powered[r] && _setup.Relations.Superiors[r]>=0);
-        _ui.Center($"脱落 {eliminated}名 / 手下 {followers}名",new(930,668,700,30),.40f,Cream);
+        DrawBroadcastAttendance(eliminated,followers);
     }
     private void DrawConquestQuestion(Rectangle image){
         var measure=_font.MeasureString("?");

@@ -39,8 +39,7 @@ public partial class Game1
     }
     private void DrawConquestLocationBoard()
     {
-        DrawBroadcastBoard(BroadcastBoardKind,ConquestBoard);
-        _ui.Box(new(920,665,720,36),new Color(35,54,59));
+        DrawBroadcastBoard(BroadcastBoardKind,ConquestBoard,floor:950);
     }
     private void DrawConquestLocationCaption()
     {
