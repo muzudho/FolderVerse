@@ -88,8 +88,20 @@ public partial class Game1
         if(NetPanel.Contains(point))return _statusGlobe?"globe":"net";
         return "other";
     }
+    private bool _inputWasActive;
     private void HandleInput(MouseState mouse,KeyboardState keyboard,GameTime time,bool active)
     {
+        if(!active){
+            // Background simulation continues, but no external application's input reaches controls.
+            mouse=new MouseState(_previousMouse.X,_previousMouse.Y,_previousMouse.ScrollWheelValue,
+                ButtonState.Released,ButtonState.Released,ButtonState.Released,ButtonState.Released,ButtonState.Released);
+            keyboard=default;_previousMouse=mouse;_previousKeyboard=keyboard;
+            _dragging=_mapDragging=_hangarPanning=false;
+        }else if(!_inputWasActive){
+            // Consume the activation click and held keys, including the accumulated wheel delta.
+            _previousMouse=mouse;_previousKeyboard=keyboard;
+        }
+        _inputWasActive=active;
         var pointer=CanvasPoint(mouse);var canvas=CanvasBounds();
         var keys=keyboard.GetPressedKeys();bool changedKeys=!keys.SequenceEqual(_previousKeyboard.GetPressedKeys());
         bool buttons=mouse.LeftButton!=_previousMouse.LeftButton || mouse.RightButton!=_previousMouse.RightButton || mouse.MiddleButton!=_previousMouse.MiddleButton;
