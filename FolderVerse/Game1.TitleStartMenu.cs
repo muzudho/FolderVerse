@@ -58,6 +58,8 @@ public partial class Game1
         foreach(int ruler in _setup.LandOrder())_setup.ClaimLand(ruler,planner.Select(ruler,null).Cells);
         _fortuneStockPreview=null;_fortuneStockSeed=-1;_fortuneUniform=false;
         EnsureFortuneStockPreview();_setup=_fortuneStockPreview;
+        // Computer-only games have no human turn order; still select a camera subject.
+        _setup.SelectPlayer(0);
         var morning=_setup.TurnPlayers();
         if(morning.Length>0)_setup.SelectTurnRuler(morning[0]);
         _world.ShowSetup(_setup,true);_statusCell=_populationCell=-1;
