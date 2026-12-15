@@ -8,7 +8,7 @@ public partial class Game1
     private Rectangle _titleStartButtonSource;
     private bool _titleMenuOpen,_titleMenuKeyboardFocus;
     private int _titleMenuSelection=3;
-    private static Rectangle TitleMenuPaper=>new(765,310,390,620);
+    private static Rectangle TitleMenuPaper=>new(765,310,390,710);
     private static Rectangle TitleMenuItem(int slot)=>new(815,385+slot*100,290,64);
     private static Color TitleMenuInk=>RulebookInk;
     private void LoadTitleStartAssets(){
@@ -28,7 +28,7 @@ public partial class Game1
         if(_campaignMenuStage>0){CampaignMenuInput(click,enter,escape,keys);return;}
         if(_tutorialMenuOpen){TutorialMenuInput(click,enter,escape,keys);return;}
         if(escape || click && !TitleMenuPaper.Contains(_pointer)){_titleMenuOpen=false;_titleIdle=0;return;}
-        int[] slots=_hasAutoSave?new[]{0,1,2,3,4}:new[]{0,1,3,4};
+        int[] slots=_hasAutoSave?new[]{0,1,2,3,4,5}:new[]{0,1,3,4,5};
         if(click || _pointer!=CanvasPoint(_previousMouse)){
             _titleMenuKeyboardFocus=false;
             foreach(int slot in slots)if(TitleMenuItem(slot).Contains(_pointer))_titleMenuSelection=slot;
@@ -43,6 +43,25 @@ public partial class Game1
         else if(chosen==2){_titleMenuOpen=false;if(!ResumeAutoSave())_titleMenuOpen=true;}
         else if(chosen==3){_titleMenuOpen=false;BeginOpening(false);}
         else if(chosen==4)_titleSystemMenuOpen=true;
+        else if(chosen==5)BeginInstantExhibition();
+    }
+    private void BeginInstantExhibition()
+    {
+        BeginPlayerCount();
+        _autoPlay=_demoActive=_autoPaused=false;
+        _statusMenuOpen=false;WorldTerrain.EarthPalette=false;
+        _requestedPlayers=0;_requestedComputers=_random.Next(2,GameLimits.MaxPlayers+1);
+        _setup.SetParticipantCounts(0,_requestedComputers);
+        _setup.SetWorld(_random.Next());_setup.SetCast(_random.Next());
+        _setup.SetTerritoryRights(_random.Next());
+        var planner=new ComputerLandPlanner(_setup);
+        foreach(int ruler in _setup.LandOrder())_setup.ClaimLand(ruler,planner.Select(ruler,null).Cells);
+        _fortuneStockPreview=null;_fortuneStockSeed=-1;_fortuneUniform=false;
+        EnsureFortuneStockPreview();_setup=_fortuneStockPreview;
+        var morning=_setup.TurnPlayers();
+        if(morning.Length>0)_setup.SelectTurnRuler(morning[0]);
+        _world.ShowSetup(_setup,true);_statusCell=_populationCell=-1;
+        _screen=Screen.WorldStatus;RestoreDomesticCamera();StartAutoPlay();
     }
     private void DrawTitleStartMenu(){
         if(_campaignMenuStage>0){DrawCampaignMenu();return;}
@@ -74,9 +93,10 @@ public partial class Game1
         Item(2,"続きから",_hasAutoSave);
         Item(3,"最初から");
         Item(4,"＜システムメニュー＞");
+        Item(5,"いきなりエキシビジョン");
         if(_autoSaveError.Length>0)
         {
-            var notice=new Rectangle(795,855,330,28);
+            var notice=new Rectangle(795,975,330,28);
             float scale=System.Math.Min(.28f,notice.Width/System.Math.Max(1,_font.MeasureString(_autoSaveError).X));
             _ui.Center(_autoSaveError,notice,scale,TitleMenuInk);
         }
