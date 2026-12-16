@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System.Reflection;
 if(args.Length!=3)throw new ArgumentException("Content directory, old-save copy, expected assembly version required.");
+AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY",Path.GetDirectoryName(Path.GetFullPath(args[0])));
 object saved=AutoSaveStore.Read<object>(args[1]);var world=saved is WorldSetup w?w:(WorldSetup)saved.GetType().GetProperty("World")!.GetValue(saved)!;world.Robots.Check();
 Console.WriteLine($"PASS: copied legacy save turn={world.Population.Turn}, world={world.WorldSeed}, cast={world.CastSeed}, placement={world.PlacementSeed}.");
 if(typeof(Game1).Assembly.GetName().Version!.ToString()!=args[2])throw new Exception("Unexpected release assembly version");

@@ -1,5 +1,7 @@
 # ドキュメント案内
 
+- [リプレイ記録とスナップショット](dev/replay-log.md)
+
 - [ピックアップ・ゲーム：20全体ターンごとの地図とセーブをHTMLで見返す](dev/analysis/pickup-games.md)
 
 - [フェーズ看板：右ペーン共通の玩具プレートと差し替えサブ札](設計/フェーズ看板.md)
@@ -18,6 +20,7 @@
 
 - [世界征服状況：朝の番組と局アナ](dev/conquest-broadcast.md)
 
+- [v0.17.0 リリースノート](dev/release-v0.17.0.md)
 - [v0.16.0 リリースノート](dev/release-v0.16.0.md)
 - [v0.15.0 リリースノート](dev/release-v0.15.0.md)
 - [v0.14.0 リリースノート](dev/release-v0.14.0.md)
@@ -37,7 +40,7 @@
 
 [リポジトリーのトップ](../README.md)
 
-遊ぶ・調べる場合は、[v0.16.0 Pre-release](https://github.com/muzudho/FolderVerse/releases/tag/v0.16.0)をダウンロードできます。[起動手順](user/README.md)を参照してください。
+遊ぶ・調べる場合は、[v0.17.0 Pre-release](https://github.com/muzudho/FolderVerse/releases/tag/v0.17.0)をダウンロードできます。[起動手順](user/README.md)を参照してください。
 
 | 読みたい内容 | 入口 |
 | --- | --- |
@@ -49,6 +52,7 @@
 開発作業を再開する場合は、[続きはここから](続きはここから.md)を最初に開いてください。
 
 - [2026年10月の開発日誌](dev/log/2026/10.md)
+- [2026年12月の開発日誌](dev/log/2026/12.md)
 - [2026年11月の開発日誌](dev/log/2026/11.md)
 - [実装計画](dev/plan/)
 - [個人用の設定と仕様](owner-muzudho/)：利用者が管理する原本。

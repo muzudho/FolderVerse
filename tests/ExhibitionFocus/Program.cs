@@ -25,7 +25,8 @@ sealed class FocusProbe:Game1{
    // A focus-return frame may still have the external click held down: it must not create a new click.
    Input(bounds.Center,true);Check(!(bool)Get("_autoPaused"),screen+": held button on focus return does not pause");
    Set("_previousMouse",new MouseState());Input(bounds.Center,true,false);Check(!(bool)Get("_autoPaused"),screen+": inactive click is ignored");
-   Set("_previousMouse",new MouseState());Input(bounds.Center,true);Check((bool)Get("_autoPaused")&&(bool)Get("_statusMenuOpen"),screen+": deliberate in-game click still pauses");
+   Input(bounds.Center,true);Check(!(bool)Get("_autoPaused"),screen+": activation click is consumed");
+   Input(bounds.Center,false);Input(bounds.Center,true);Check((bool)Get("_autoPaused")&&(bool)Get("_statusMenuOpen"),screen+": deliberate in-game click still pauses");
    Call("ResumeAutoPause");Set("_previousKeyboard",new KeyboardState());Set("_previousMouse",new MouseState());Input(bounds.Center,false,true,new KeyboardState(Keys.Escape));Check((bool)Get("_autoPaused"),screen+": Escape still pauses");
   }
   Console.WriteLine("PASS exhibition focus regression");Exit();
