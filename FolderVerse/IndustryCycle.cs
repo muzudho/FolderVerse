@@ -58,6 +58,7 @@ public sealed class IndustryCycle
         =>Advance(world,Math.Max(0,Result-AppliedUnits));
     public bool Advance(WorldSetup world,int units)
     {
+        using var replay=ReplayLog.Begin(world,"industry.advance");
         if(units<0)throw new ArgumentOutOfRangeException(nameof(units));
         if(!Pending || SelectedSector<0)return false;
         int steps=Math.Min(units,Result-AppliedUnits);

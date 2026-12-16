@@ -32,21 +32,23 @@ public sealed partial class ConquestCampaign
         }
         _domesticSubmitted.Clear();
         if(party.Length>0)world.SelectTurnRuler(party[0]);
-        ComputerIntakePlanning.Plan(world,automaticAll);
-        ComputerRawLogistics.Plan(world,automaticAll);
-        ComputerNodePurposes.Plan(world,automaticAll);
-        ComputerStratagems.Plan(world,automaticAll);
-        ComputerRobotReassembly.Plan(world,automaticAll);
-        ComputerLogistics.Plan(world,automaticAll);
-        ComputerFunctionTransfers.Plan(world,automaticAll);
-        ComputerTrade.Plan(world,automaticAll);
-        world.Salvage.PlanComputerExpeditions(world,automaticAll);
+        void Record(string action,Action plan){using var replay=ReplayLog.Begin(world,action);plan();}
+        Record("cpu.production_intake",()=>ComputerIntakePlanning.Plan(world,automaticAll));
+        Record("cpu.raw_transport",()=>ComputerRawLogistics.Plan(world,automaticAll));
+        Record("cpu.node_purpose",()=>ComputerNodePurposes.Plan(world,automaticAll));
+        Record("cpu.stratagem",()=>ComputerStratagems.Plan(world,automaticAll));
+        Record("cpu.reassembly",()=>ComputerRobotReassembly.Plan(world,automaticAll));
+        Record("cpu.logistics",()=>ComputerLogistics.Plan(world,automaticAll));
+        Record("cpu.facility_transfer",()=>ComputerFunctionTransfers.Plan(world,automaticAll));
+        Record("cpu.trade",()=>ComputerTrade.Plan(world,automaticAll));
+        Record("cpu.salvage",()=>world.Salvage.PlanComputerExpeditions(world,automaticAll));
         if(deferDelivery?.Invoke()==true)return false;
         BeginDelivery(world);
         return true;
     }
     internal void BeginDelivery(WorldSetup world)
     {
+        using var replay=ReplayLog.Begin(world,"delivery.resolve");
         world.Salvage.CommitExpeditions(world);
         world.Robots.ProcessFinalDisposal(world);world.Robots.Discarding.Resolve(world);CaptureSectorBaseline(world);
         LastCancelledWars.Clear();
@@ -166,7 +168,7 @@ public sealed partial class ConquestCampaign
             if(!automaticAll && party.Length<=1)world.SelectTurnRuler(controller);
             var random=new SeedRandom(world.PlacementSeed^world.Population.Turn^0x57421);
             submittedOrders=orders.ToArray();
-            if(UseRobotCombat)ComputerJointAttacks.Plan(world,orders,automaticAll);
+            if(UseRobotCombat){using var replay=ReplayLog.Begin(world,"cpu.marches");ComputerJointAttacks.Plan(world,orders,automaticAll);}
             else foreach(int ruler in WorldDayCycle.Order(world,Enumerable.Range(0,world.ActiveCount)))
             {
                 if(!automaticAll && world.ManualRulers().Contains(ruler) || !world.Relations.CanAct(ruler))continue;
@@ -208,10 +210,12 @@ public sealed partial class ConquestCampaign
         }
         if(UseRobotCombat && enemies)AttackMemory.Adjust(world,orders,submittedOrders);
         else AttackMemory.PendingOrders.Clear();
+        ReplayLog.Orders(world,orders);
         if(deferResolution?.Invoke(orders)!=true)Resolve(world,orders);
     }
     public void Resolve(WorldSetup world,IReadOnlyList<March> orders)
     {
+        using var replay=ReplayLog.Begin(world,"military.resolve");
         world.Robots.ProcessFinalDisposal(world);world.Robots.Discarding.Resolve(world);CaptureSectorBaseline(world);
         PreviousNodeOwners=world.Nodes.All.Select(n=>n.Owner).ToArray();
         if(UseRobotCombat)
