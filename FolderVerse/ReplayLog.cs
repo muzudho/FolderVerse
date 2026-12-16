@@ -24,6 +24,8 @@ public sealed class ReplayLog
     private RobotStore[] _stores;
     private (int World,int Cast,int Placement) _seeds;
     public string FilePath=>_path;
+    public long LastSequence=>_sequence;
+    public long LastSnapshotSequence=>_lastSnapshot;
     public string Error {get;private set;}
     private ReplayLog(string path){_path=path;}
     public static ReplayLog Start(WorldSetup world,string directory)

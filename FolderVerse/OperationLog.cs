@@ -18,20 +18,23 @@ public sealed class OperationLog:IDisposable
     public long ElapsedMilliseconds=>_clock.ElapsedMilliseconds;
     private static readonly JsonSerializerOptions Options=new(){Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping,NumberHandling=JsonNumberHandling.AllowNamedFloatingPointLiterals};
     internal static string StateKey(object state)=>JsonSerializer.Serialize(state,Options);
-    public OperationLog(string directory=null)
+    public OperationLog(string directory=null,string filePrefix="operations")
     {
+        if(string.IsNullOrEmpty(filePrefix) || System.Linq.Enumerable.Any(filePrefix,c=>!char.IsAsciiLetterOrDigit(c) && c!='-' && c!='_'))throw new ArgumentException("Invalid log file prefix.",nameof(filePrefix));
+        _filePrefix=filePrefix;
         string primary=directory??Path.Combine(Path.GetDirectoryName(ScreenshotCapture.OutputDirectory()),"Logs");
         if(!Open(primary) && directory==null)
             Open(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FolderVerse","Logs"));
         Write("session_start",new{processId=Environment.ProcessId,version=typeof(Game1).Assembly.GetName().Version?.ToString(),
             buildTimeUtc=File.GetLastWriteTimeUtc(typeof(Game1).Assembly.Location).ToString("O")});
     }
+    private readonly string _filePrefix;
     private bool Open(string directory)
     {
         try
         {
             Directory.CreateDirectory(directory);
-            string name=$"operations_{DateTimeOffset.Now:yyyyMMdd_HHmmss_fff}_{_session[..8]}.jsonl";
+            string name=$"{_filePrefix}_{DateTimeOffset.Now:yyyyMMdd_HHmmss_fff}_{_session[..8]}.jsonl";
             FilePath=Path.GetFullPath(Path.Combine(directory,name));
             _writer=new(new FileStream(FilePath,FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite),new UTF8Encoding(false)){AutoFlush=true};
             Error=null;return true;

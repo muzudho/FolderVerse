@@ -999,7 +999,7 @@ public partial class Game1 : Game
         {
             if(disposing && !_imeSessionClosed)
             {
-                _imeSessionClosed=true;LogImeState("after_game_disposed");_operations.Dispose();
+                _imeSessionClosed=true;LogImeState("after_game_disposed");_computerOperations?.Dispose();_operations.Dispose();
             }
         }
     }

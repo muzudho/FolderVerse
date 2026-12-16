@@ -29,7 +29,8 @@ public partial class Game1
     {
         if(_demoActive)return false;
         var visible=orders.Where(order=>ShowsComputerTurn(order.Ruler)).OrderBy(order=>WorldDayCycle.DawnPhase(_setup,order.Ruler)).ThenBy(order=>order.Ruler).ToArray();
-        if(visible.Length==0)return false;
+        if(visible.Length==0){ComputerPlayEvent("march_playback","not_shown",new{orders=orders.ToArray()});return false;}
+        ComputerPlayEvent("march_playback","begin",new{visible,total=orders.Count});
         _computerMarches=orders;
         _visibleComputerMarches=visible;
         _computerMarchIndex=0;
@@ -73,6 +74,7 @@ public partial class Game1
         }
         foreach(int ruler in _visibleComputerMarches.Select(order=>order.Ruler).Distinct())_warChecksByPlayer.Remove(ruler);
         var orders=_computerMarches;
+        ComputerPlayEvent("march_playback",skip?"skipped":"ended");
         _computerMarches=null;
         _visibleComputerMarches=null;
         EndComputerView();
@@ -82,6 +84,13 @@ public partial class Game1
     }
 
     private bool AdvanceComputerWarPreview(March order)
+    {
+        int stage=_computerWarStage;
+        bool result=AdvanceComputerWarPreviewCore(order);
+        ComputerPlayEvent("march_preview_step",result?"advanced":_computerWarStage<0?"fallback":"ended",new{stage,nextStage=_computerWarStage,order});
+        return result;
+    }
+    private bool AdvanceComputerWarPreviewCore(March order)
     {
         switch(_computerWarStage++)
         {

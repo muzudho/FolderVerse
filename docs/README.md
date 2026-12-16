@@ -1,5 +1,6 @@
 # ドキュメント案内
 
+- [コンピュータープレイ操作ログ](dev/computer-play-log.md)
 - [リプレイ記録とスナップショット](dev/replay-log.md)
 
 - [ピックアップ・ゲーム：20全体ターンごとの地図とセーブをHTMLで見返す](dev/analysis/pickup-games.md)

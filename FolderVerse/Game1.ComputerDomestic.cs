@@ -47,6 +47,7 @@ public partial class Game1
             int source=Array.IndexOf(_hangarSlots,(long?)step.RobotId);
             if(source<0 || target<0)
             {
+                ComputerPlayEvent("assembly","fallback_missing_slot",step);
                 ClearComputerAssembly();
                 return false;
             }
@@ -58,6 +59,7 @@ public partial class Game1
                 if(_computerAssemblyPageAge>=.35)
                 {
                     HangarPageClick(scroll.Center);
+                    ComputerPlayEvent("hangar_scroll","invoked",new{source,step.RobotId});
                     _computerAssemblyPageAge=0;
                 }
                 return true;
@@ -67,6 +69,7 @@ public partial class Game1
             _computerAssemblyPageAge=0;
             _pointer=_computerAssemblyStart;
             DemoAssemblyPress();
+            ComputerPlayEvent("assembly_pickup",_hangarDrag==step.RobotId?"selected":"failed",step);
             if(_hangarDrag!=step.RobotId)
             {
                 ClearComputerAssembly();
@@ -97,10 +100,12 @@ public partial class Game1
         if(_computerAssemblyStock.Nodes[step.Target].Robots.FirstOrDefault(robot=>robot.Id==step.TargetRobotId)?.Parts
             !=(step.ExpectedTarget|step.Parts))
         {
+            ComputerPlayEvent("assembly_drop","failed",step);
             ClearComputerAssembly();
             return false;
         }
         RecordComputerDomesticClick(_pointer);
+        ComputerPlayEvent("assembly_drop","completed_in_preview",step);
         _computerAssemblyDrop=null;
         _computerAssemblyIndex++;
         return true;
@@ -140,10 +145,12 @@ public partial class Game1
         ResetInspector();
         _setup.SelectTurnRuler(ruler);
         RestorePlayerView();
+        ComputerPlayEvent("view_ruler","shown",new{ruler});
     }
 
     private void EndComputerView()
     {
+        ComputerPlayEvent("view_ruler","ended");
         ClearComputerAssembly();
         ResetInspector();
         _setup.SelectPlayer(_computerViewRuler);
@@ -157,7 +164,7 @@ public partial class Game1
         var nodes=_setup.Nodes.All.Where(node=>node.Owner>=0 && ShowsComputerTurn(node.Owner) &&
             _setup.Relations.CanAct(node.Owner) && !_setup.Campaign.RobotBattles.LockedNode(node.Id))
             .ToArray();
-        if(nodes.Length==0)return false;
+        if(nodes.Length==0){ComputerPlayEvent("domestic_playback","not_shown_no_visible_nodes");return false;}
         var assemblyNodes=HangarAssemblyAvailable?_setup.Robots.PartPlanning.AutomaticAssemblyNodes(_setup):null;
         _computerDomesticNodes=nodes.GroupBy(node=>node.Owner).OrderBy(group=>WorldDayCycle.DawnPhase(_setup,group.Key)).ThenBy(group=>(group.Key+_setup.ActiveCount-_setup.Population.Turn%_setup.ActiveCount)%_setup.ActiveCount)
             .Select(group=>group.OrderByDescending(node=>assemblyNodes?.Contains(HangarPlanningNodeAt(node.Id))==true)
@@ -165,6 +172,7 @@ public partial class Game1
                 .ThenByDescending(node=>_setup.Robots.AssemblySelection(node.Id,node.Owner,true)!=null).First())
             .ToArray();
         _computerDomesticIndex=0;
+        ComputerPlayEvent("domestic_playback","begin",new{nodes=_computerDomesticNodes.Select(n=>new{n.Id,n.Owner}).ToArray()});
         _computerDomesticAge=0;
         BeginComputerView(_computerDomesticNodes[0].Owner);
         FocusComputerDomestic(_computerDomesticNodes[0]);
@@ -176,6 +184,7 @@ public partial class Game1
         _computerDomesticStage=0;
         _computerDomesticClickAge=double.NegativeInfinity;
         FocusDemoNode(node);
+        ComputerPlayEvent("focus_domestic_node","requested",new{node.Id,node.Owner});
     }
 
     private bool UpdateComputerDomestic(double elapsed,bool skip)
@@ -200,17 +209,21 @@ public partial class Game1
                         OpenNodeOffice();
                         RecordComputerDomesticClick(point);
                         _computerDomesticStage=1;
+                        ComputerPlayEvent("open_node_office","opened",new{node.Id});
                     }
                 }
+                if(_computerDomesticStage<0)ComputerPlayEvent("open_node_office","fallback_not_hittable",new{node.Id});
             }
             if(!skip && _computerDomesticStage==1 && _computerDomesticAge>=ComputerHangarClickTime)
             {
                 RecordComputerDomesticClick(ComputerHangarPoint);
                 NodeDialogClick(_computerDomesticPoint,new KeyboardState());
                 _computerDomesticStage=_nodeAssemblyOpen?2:-1;
+                ComputerPlayEvent("open_hangar",_nodeAssemblyOpen?"opened":"fallback_failed",new{node.Id});
                 if(_nodeAssemblyOpen)
                 {
                     (_computerAssemblyStock,_computerAssemblySteps)=_setup.Robots.PartPlanning.AssemblyPlayback(_setup,HangarPlanningNode);
+                    ComputerPlayEvent("assembly_playback",_computerAssemblyStock!=null?"prepared":"no_preview",new{steps=_computerAssemblySteps?.Length??0,node.Id});
                     _computerAssemblyIndex=0;
                     _computerAssemblyPageAge=0;
                     _pointer=_computerDomesticPoint;
@@ -232,6 +245,7 @@ public partial class Game1
                 if(CanMarkComputerDomesticNode){
                     RecordComputerDomesticClick(NodeCheckButton.Center);
                     DomesticViewClick(_computerDomesticPoint);
+                    ComputerPlayEvent("mark_node",NodeChecked(node.Id)?"checked":"failed",new{node.Id});
                 }
                 _computerDomesticStage=3;
             }
@@ -239,6 +253,7 @@ public partial class Game1
             {
                 RecordComputerDomesticClick(InspectorClose.Center);
                 DomesticViewClick(_computerDomesticPoint);
+                ComputerPlayEvent("close_inspector","invoked",new{node.Id});
                 _computerDomesticStage=4;
             }
             if(!skip && _computerDomesticAge<ComputerDomesticSeconds)return true;
@@ -253,6 +268,7 @@ public partial class Game1
         }while(skip);
         if(!skip && _computerDomesticIndex<_computerDomesticNodes.Length)return true;
         foreach(int ruler in _computerDomesticNodes.Select(node=>node.Owner).Distinct())_nodeChecksByPlayer.Remove(ruler);
+        ComputerPlayEvent("domestic_playback",skip?"skipped":"ended");
         _computerDomesticNodes=null;
         EndComputerView();
         // Apply delivery and automatic assembly in the same order as when playback is off.
