@@ -161,13 +161,14 @@ public partial class Game1
     private bool ShowComputerDomestic()
     {
         if(_demoActive)return false;
-        var nodes=_setup.Nodes.All.Where(node=>node.Owner>=0 && ShowsComputerTurn(node.Owner) &&
+        var nodes=_setup.Nodes.All.Where(node=>node.Functional && node.Owner>=0 && ShowsComputerTurn(node.Owner) &&
             _setup.Relations.CanAct(node.Owner) && !_setup.Campaign.RobotBattles.LockedNode(node.Id))
             .ToArray();
         if(nodes.Length==0){ComputerPlayEvent("domestic_playback","not_shown_no_visible_nodes");return false;}
         var assemblyNodes=HangarAssemblyAvailable?_setup.Robots.PartPlanning.AutomaticAssemblyNodes(_setup):null;
         _computerDomesticNodes=nodes.GroupBy(node=>node.Owner).OrderBy(group=>WorldDayCycle.DawnPhase(_setup,group.Key)).ThenBy(group=>(group.Key+_setup.ActiveCount-_setup.Population.Turn%_setup.ActiveCount)%_setup.ActiveCount)
             .Select(group=>group.OrderByDescending(node=>assemblyNodes?.Contains(HangarPlanningNodeAt(node.Id))==true)
+                .ThenByDescending(node=>_setup.Robots.PartPlanning.Orders.Any(o=>o.Source==node.Id && o.Target==node.Id && o.TargetRobotId.HasValue && o.Role==HangarReservation.None && !o.CombineWorkpieces && !o.SwapWarehouseParts))
                 .ThenByDescending(node=>_setup.Campaign.FunctionTransfers.Orders.Any(o=>o.Source==node.Id))
                 .ThenByDescending(node=>_setup.Robots.AssemblySelection(node.Id,node.Owner,true)!=null).First())
             .ToArray();
@@ -187,6 +188,12 @@ public partial class Game1
         ComputerPlayEvent("focus_domestic_node","requested",new{node.Id,node.Owner});
     }
 
+    private bool ComputerDomesticPosition(Node node,out Vector2 position)
+    {
+        if(!_statusGlobe)return OperationPosition(node.Id,out position);
+        var display=GlobeNodeDisplayPosition(node,_net.ResourceClearance(_setup,node.Cell));
+        return _world.ProjectVisible(display,_setup.Cells[node.Cell].Normal,_yaw,_pitch,StatusGlobeArea,out position);
+    }
     private bool UpdateComputerDomestic(double elapsed,bool skip)
     {
         if(_computerDomesticNodes==null)return false;
@@ -199,7 +206,7 @@ public partial class Game1
             if(!skip && _computerDomesticStage==0 && _computerDomesticAge>=ComputerViewLeadIn)
             {
                 _computerDomesticStage=-1;
-                if(OperationPosition(node.Id,out var position) && MapViewBounds.Contains(position.ToPoint()))
+                if(ComputerDomesticPosition(node,out var position) && MapViewBounds.Contains(position.ToPoint()))
                 {
                     var point=position.ToPoint();
                     int hit=_statusGlobe?HitGlobeNode(point):_net.HitNode(_setup,NetPanel,point);

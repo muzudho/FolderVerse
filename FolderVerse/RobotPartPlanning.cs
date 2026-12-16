@@ -101,14 +101,23 @@ public sealed partial class RobotPartPlanning
         copy.DirectDelivery.Orders.Clear();
         PreviewResults.Clear();
         foreach(var pending in WorkpieceResumes){int source=Array.FindIndex(copy.Nodes,s=>s.Robots.Any(r=>r.Id==pending.RobotId));if(source>=0){copy.Nodes[source].Remove(pending.RobotId);PreviewResults.Add(new(pending.Number,pending.Owner,source,"仕掛品の再開予定"));}}
+        RobotWorld playbackStock=null;
+        var playbackSteps=capture!=null?new List<PlannedPartMove>():null;
+        var projected=capture!=null?Orders.Select(order=>RelocateLocalOrder(order,order.Target>=0 && order.Target<hosts.Length?hosts[order.Target]:order.Target)).ToArray():Array.Empty<PlannedPartMove>();
+        bool LocalPlayback(PlannedPartMove order)=>order.Source==playbackNode && order.Target==playbackNode &&
+            order.TargetRobotId.HasValue && order.Role==HangarReservation.None && !order.CombineWorkpieces && !order.SwapWarehouseParts && order.Parts!=0;
+        // Capture ordinary local swaps only when no other order touches this store.
+        bool explicitPlayback=capture!=null && projected.Any(LocalPlayback) &&
+            projected.Where(o=>o.Source==playbackNode || o.Target==playbackNode).All(LocalPlayback);
         foreach(var order in Orders)try{
             int host=order.Target>=0 && order.Target<hosts.Length?hosts[order.Target]:order.Target;
-            Apply(world,copy,RelocateLocalOrder(order,host),false);
+            var step=RelocateLocalOrder(order,host);
+            var initial=explicitPlayback && LocalPlayback(step) && playbackStock==null?copy.PlanningCopy():null;
+            Apply(world,copy,step,false);
+            if(explicitPlayback && LocalPlayback(step)){playbackStock??=initial;playbackSteps.Add(step);}
             PreviewResults.Add(new(order.Number,order.Owner,order.Target,"実施予定"));
         }catch(InvalidOperationException e){PreviewResults.Add(new(order.Number,order.Owner,order.Target,e.Message));}
         var recipes=new Dictionary<long,PlannedPartMove[]>();copy.PartPlanning.Orders.AddRange(Orders);
-        RobotWorld playbackStock=null;
-        var playbackSteps=capture!=null?new List<PlannedPartMove>():null;
         for(int node=0;node<copy.Nodes.Length;node++){
             int owner=world.Nodes.All[node].Owner;if(owner<0 || copy.Workshops[node].AutoAssemblyDisabled)continue;
             while(copy.AssemblySelection(node,owner) is long[] ids){
@@ -142,7 +151,22 @@ public sealed partial class RobotPartPlanning
         planner.Orders.AddRange(Orders);
         (RobotWorld Stock, PlannedPartMove[] Steps) playback=default;
         planner.BuildPreview(world,node,(stock,steps)=>playback=(stock,steps));
-        return playback;
+        if(playback.Stock==null)return playback;
+        // A mouse drag carries one connected group, even when the recipe moves
+        // several disconnected parts from the same robot in a single operation.
+        var simulation=playback.Stock.PlanningCopy();var drags=new List<PlannedPartMove>();
+        foreach(var step in playback.Steps){
+            var remaining=step.Parts;
+            while(remaining!=0){
+                var source=simulation.Nodes[step.Source].Robots.Single(r=>r.Id==step.RobotId);
+                var first=RobotMaterials.Parts.First(part=>(remaining&part)!=0);
+                var parts=source.ConnectedParts(first)&remaining;
+                var target=simulation.Nodes[step.Target].Robots.Single(r=>r.Id==step.TargetRobotId);
+                var drag=step with {Parts=parts,ExpectedSource=source.Parts,ExpectedTarget=target.Parts};
+                Apply(world,simulation,drag,false);drags.Add(drag);remaining&=~parts;
+            }
+        }
+        return(playback.Stock,drags.ToArray());
     }
     internal static long ApplyAssemblyPlayback(WorldSetup world,RobotWorld stock,PlannedPartMove step)
         =>Apply(world,stock,step,false);
