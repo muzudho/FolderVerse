@@ -8,6 +8,20 @@ using Microsoft.Xna.Framework.Input;
 public partial class Game1
 {
     private bool _folderTreeOpen;
+    private bool _folderTreeFilterOpen;
+    private int _folderTreeHiddenGroups;
+    private static readonly Rectangle FolderTreeFilterButton=new(724,168,144,48);
+    private static Rectangle FolderTreeFilterRow(int index)=>new(648,220+index*48,220,48);
+    private bool FolderTreeOwnerVisible(int owner)
+    {
+        int group=2,player=_setup.PlayerSlot;
+        if(owner>=0 && owner<_setup.ActiveCount && player>=0){
+            if(owner==player)group=0;
+            else for(int current=owner,steps=0;current>=0 && steps<_setup.Relations.Superiors.Length;steps++,current=_setup.Relations.Superiors[current])
+                if(current==player){group=1;break;}
+        }
+        return (_folderTreeHiddenGroups&(1<<group))==0;
+    }
     private int _folderTreeKind=-1,_folderTreeId=-1,_folderTreeOwner=-1;
     private readonly HashSet<int> _expandedFolderCountries=new();
     private (bool Routes,int HiddenFilters,bool Controlled,bool WorldControlled)? _folderTreeLayers;
@@ -26,7 +40,7 @@ public partial class Game1
             _net.NodeFocus=_world.NodeFocus=_net.CountryFocus=_world.CountryFocus=_net.RegionFocusCell=_world.RegionFocusCell=-1;
             _net.EnabledNodes.Clear();
         }
-        _folderTreeOpen=false;_folderTreeKind=_folderTreeId=_folderTreeOwner=-1;
+        _folderTreeOpen=false;_folderTreeFilterOpen=false;_folderTreeKind=_folderTreeId=_folderTreeOwner=-1;
     }
     private void OpenFolderTree()
     {
@@ -59,6 +73,10 @@ public partial class Game1
         }
         void Country(int owner,int depth,bool visible){
             if(!seen.Add(owner))return;
+            if(!FolderTreeOwnerVisible(owner)){
+                for(int child=0;child<_setup.ActiveCount;child++)if(_setup.Relations.Superiors[child]==owner)Country(child,depth,visible);
+                return;
+            }
             if(visible)_inspectorFolderRows.Add((0,owner,depth,owner,"征服者："+_setup.ConquerorFullNames[owner]+(owner==_setup.PlayerSlot?"（現在のターン）":"")));
             bool expanded=visible && _expandedFolderCountries.Contains(owner);
             if(expanded)Regions(owner,depth+1);
@@ -66,7 +84,7 @@ public partial class Game1
         }
         for(int ruler=0;ruler<_setup.ActiveCount;ruler++)if(_setup.Relations.Superiors[ruler]<0)Country(ruler,0,true);
         for(int ruler=0;ruler<_setup.ActiveCount;ruler++)if(!seen.Contains(ruler))Country(ruler,0,true);
-        if(_setup.Nodes.All.Any(n=>n.Owner<0)){
+        if(FolderTreeOwnerVisible(-1) && _setup.Nodes.All.Any(n=>n.Owner<0)){
             _inspectorFolderRows.Add((0,-1,0,-1,"未征服"));if(_expandedFolderCountries.Contains(-1))Regions(-1,1);
         }
         _folderScroll=Math.Clamp(_folderScroll,0,Math.Max(0,_inspectorFolderRows.Count-10));
@@ -105,10 +123,26 @@ public partial class Game1
         if(!_folderTreeOpen)return false;
         if(!IsStatusScreen){CloseFolderTreeState();return false;}
         if(!active || _nodeInspectorClosing)return false;
-        if(escape){CloseNodeInspector();return true;}
+        if(escape){if(_folderTreeFilterOpen)_folderTreeFilterOpen=false;else CloseNodeInspector();return true;}
         var p=new Point(_pointer.X-NodeInspectorOffset,_pointer.Y);
         if(!new Rectangle(54,150,850,825).Contains(p))return false;
         if(_domesticSlide<1)return click;
+        if(click && FolderTreeFilterButton.Contains(p)){_folderTreeFilterOpen=!_folderTreeFilterOpen;return true;}
+        if(_folderTreeFilterOpen){
+            if(click){
+                for(int i=0;i<3;i++)if(FolderTreeFilterRow(i).Contains(p)){
+                    _folderTreeHiddenGroups^=1<<i;BuildFolderTree();
+                    if(_folderTreeKind>=0 && !FolderTreeOwnerVisible(_folderTreeOwner)){
+                        _folderTreeKind=_folderTreeId=_folderTreeOwner=-1;
+                        _net.NodeFocus=_world.NodeFocus=_net.CountryFocus=_world.CountryFocus=_net.RegionFocusCell=_world.RegionFocusCell=-1;
+                        _net.EnabledNodes.Clear();
+                    }
+                    _inputOutcome="folder_tree_filter_changed";return true;
+                }
+                _folderTreeFilterOpen=false;
+            }
+            return true;
+        }
         int wheel=mouse.ScrollWheelValue-_previousMouse.ScrollWheelValue;
         _folderScroll=Math.Clamp(_folderScroll-wheel/120*3,0,Math.Max(0,_inspectorFolderRows.Count-10));
         if(click && p.Y>=298 && p.Y<858){
@@ -158,6 +192,16 @@ public partial class Game1
                 _ui.Box(new(874,298,5,560),Muted);_ui.Box(new(874,top,5,height),Accent);
             }
             _ui.Text("× / Esc：閉じる",new(84,925),.4f,Cream);
+            if(_inspectorFolderRows.Count==0)_ui.Text("表示する所属がありません",new(110,320),.42f,Cream);
+            DrawDisplayControlButton(FolderTreeFilterButton,1,_folderTreeFilterOpen,_folderTreeHiddenGroups!=0);
+            if(_folderTreeFilterOpen){
+                string[] labels={"自国","手下","他国"};
+                for(int i=0;i<3;i++){
+                    var row=FolderTreeFilterRow(i);_ui.Button(row,"",Muted,.4f);
+                    DrawBreakerCheck(row,(_folderTreeHiddenGroups&(1<<i))==0);
+                    _ui.Text(labels[i],new(row.X+42,row.Y+14),.42f,Cream);
+                }
+            }
         });
     }
 }

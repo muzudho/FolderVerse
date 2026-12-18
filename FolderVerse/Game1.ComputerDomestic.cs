@@ -192,7 +192,18 @@ public partial class Game1
     {
         if(!_statusGlobe)return OperationPosition(node.Id,out position);
         var display=GlobeNodeDisplayPosition(node,_net.ResourceClearance(_setup,node.Cell));
-        return _world.ProjectVisible(display,_setup.Cells[node.Cell].Normal,_yaw,_pitch,StatusGlobeArea,out position);
+        if(!_world.ProjectVisible(display,_setup.Cells[node.Cell].Normal,_yaw,_pitch,StatusGlobeArea,out position))return false;
+        if(HitGlobeNode(position.ToPoint())==node.Id)return true;
+        // A nearby harbor pier can cover the center. Use an exposed part of the
+        // same clickable object, without changing the player's hit priority.
+        var center=position;
+        for(int radius=4;radius<=32;radius+=4)
+            for(int angle=0;angle<16;angle++){
+                var probe=center+new Vector2(MathF.Cos(angle*MathF.PI/8),MathF.Sin(angle*MathF.PI/8))*radius;
+                if(HitGlobeNode(probe.ToPoint())!=node.Id)continue;
+                position=probe;return true;
+            }
+        return false;
     }
     private bool UpdateComputerDomestic(double elapsed,bool skip)
     {

@@ -7,11 +7,19 @@ using Microsoft.Xna.Framework;
 public sealed partial class CubeNet
 {
     public bool FacesJoined(int a,int b)=>a==b || Joined(Faces.First(f=>f.Face==a),Faces.First(f=>f.Face==b));
+    // Opposite faces have no shared hinge. Travel between them uses the existing net
+    // instead of searching for an impossible direct attachment.
+    public bool PropagationFacesReady(int a,int b)=>Vector3.Dot(Normals[a],Normals[b])<0 || FacesJoined(a,b);
     public (int Face,int Side)[] JoinPath(int a,int b)
     {
-        if(FacesJoined(a,b))return Array.Empty<(int,int)>();
+        if(PropagationFacesReady(a,b))return Array.Empty<(int,int)>();
         var original=Faces;
-        string Key(NetFace[] faces)=>string.Join(";",faces.OrderBy(f=>f.Face).Select(f=>$"{f.Face}:{f.Center-faces.First(x=>x.Face==0).Center}:{f.Right}:{f.Up}"));
+        string Key(NetFace[] faces){
+            var origin=faces.First(f=>f.Face==0).Center;
+            // Cube-net centers lie on a half-tile lattice; ignore rotation roundoff
+            // and signed zero when identifying an already visited layout.
+            return string.Join(";",faces.OrderBy(f=>f.Face).Select(f=>$"{f.Face}:{(int)MathF.Round((f.Center.X-origin.X)*2)},{(int)MathF.Round((f.Center.Y-origin.Y)*2)}:{(int)f.Right.X},{(int)f.Right.Y},{(int)f.Right.Z}:{(int)f.Up.X},{(int)f.Up.Y},{(int)f.Up.Z}"));
+        }
         var queue=new Queue<(NetFace[] Faces,(int Face,int Side)[] Path)>();queue.Enqueue((Faces,Array.Empty<(int,int)>()));
         var seen=new HashSet<string>{Key(Faces)};
         try

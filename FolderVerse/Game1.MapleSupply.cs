@@ -50,11 +50,15 @@ public partial class Game1
     private int[] MapleTargets()=>FunctionalDeliveryRoutes.Targets(_setup,_populationNode).Where(n=>_setup.Nodes.All[n].Owner>=0).ToArray();
     private Dictionary<int,MaplePackage> AssemblyMaterials(RobotStore store)
     {
-        var stored=HangarMaterials(_hangarSlots,store,store.MaplePackages,positions:_maplePositions);
+        // The observer assembles into these slots shortly. Keep display-only
+        // packages out of their empty part rows so they cannot block the replay.
+        bool Reserved(int slot)=>_computerAssemblyStock!=null &&
+            _computerAssemblySteps?.Any(step=>step.TargetRobotId==_hangarSlots[slot])==true;
+        var stored=HangarMaterials(_hangarSlots,store,store.MaplePackages,reserved:Reserved,positions:_maplePositions);
         var incoming=_setup.Robots.MapleShipments.Where(o=>o.Target==HangarPlanningNode)
             .Select(o=>_setup.Robots.Nodes[o.Source].MaplePackages.FirstOrDefault(p=>p.Id==o.PackageId))
             .OfType<MaplePackage>();
-        foreach(var pair in HangarMaterials(_hangarSlots,store,incoming,occupied:stored))
+        foreach(var pair in HangarMaterials(_hangarSlots,store,incoming,reserved:Reserved,occupied:stored))
             stored.Add(pair.Key,pair.Value);
         return stored;
     }

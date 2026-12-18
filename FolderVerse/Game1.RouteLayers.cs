@@ -114,7 +114,7 @@ public partial class Game1
         if(_mapLayerListOpen)for(int i=0;i<2;i++)_ui.Button(MapLayerOption(i),MapLayerNames[i],i==mode?Accent:Muted,.52f);
         if(_trafficLayerListOpen)for(int i=0;i<2;i++){var r=TrafficLayerOption(i);_ui.Button(r,"",i==traffic?Accent:Muted,.52f);DrawSelectionGlyph(r.X+30,r.Center.Y,i==1,i==traffic?SelectionInk:UiPainter.ContrastInk(Muted));_ui.Text(TrafficLayerNames[i],new(r.X+62,r.Y+15),.4f,i==traffic?SelectionInk:UiPainter.ContrastInk(Muted));}
     }
-    private void DrawDisplayControlButton(Rectangle button,int index,bool open)
+    private void DrawDisplayControlButton(Rectangle button,int index,bool open,bool? filteredOverride=null)
     {
         if(_displayControlIcons==null){
             _displayControlIcons=LoadUiTexture("map-display-controls-v001.png");
@@ -122,7 +122,7 @@ public partial class Game1
             for(int i=0;i<_displayControlIconSources.Length;i++)
                 _displayControlIconSources[i]=UiArtInkBounds(_displayControlIcons,new(i*half,0,half,_displayControlIcons.Height));
         }
-        bool filtered=index==1 && DomesticHiddenMapFilters!=DefaultDomesticHiddenMapFilters;
+        bool filtered=filteredOverride??(index==1 && DomesticHiddenMapFilters!=DefaultDomesticHiddenMapFilters);
         bool flash=filtered && (int)(_animationTime*2)%2==0;
         DrawPrimaryActionSurface(button,flash?new Color(255,194,73):Accent);
         var track=new Rectangle(button.X+6,button.Y+4,button.Width-12,button.Height-8);

@@ -33,7 +33,7 @@ public partial class Game1
     private int PropagationFace(int node)=>_setup.Cells[_setup.Nodes.All[node].Cell].Face;
     private void PreparePropagationBatch()
     {
-        _propagationBatch=_propagationTravel.Where(p=>p.Value<1 && _propagationNet.FacesJoined(PropagationFace(p.Key.Source),PropagationFace(p.Key.Target))).Select(p=>p.Key).ToArray();
+        _propagationBatch=_propagationTravel.Where(p=>p.Value<1 && _propagationNet.PropagationFacesReady(PropagationFace(p.Key.Source),PropagationFace(p.Key.Target))).Select(p=>p.Key).ToArray();
         _propagationStageAge=0;
         if(_propagationBatch.Length>0 || PropagationComplete)return;
         var next=_propagationTravel.First(p=>p.Value<1).Key;
