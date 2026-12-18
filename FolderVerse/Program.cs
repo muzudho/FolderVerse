@@ -4,5 +4,5 @@ if (System.Array.Exists(args, arg => arg == "--headless"))
     return;
 }
 using var game = new FolderVerse.Game1 { FitWindowOnStartup=true };
-try{game.Run();}
+try{game.ConfigureChannel(args);game.Run();System.Environment.ExitCode=game.ChannelExitCode;}
 catch(System.Exception error){game.RecordFailure(error,"game_run");throw;}

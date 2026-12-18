@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
-    <Version>0.17.0</Version>
+    <Version>0.18.0</Version>
     <RollForward>Major</RollForward>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredCompilation>false</TieredCompilation>
@@ -30,6 +30,8 @@
     <PackageReference Include="StationeryUI.MonoGame" Version="0.3.0" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../src/Shared/ChannelProtocol/*.cs" LinkBase="Shared/ChannelProtocol" />
+    <None Update="channel-protocol.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <MonoGameContentReference Include="Content/Content.mgcb" />
     <Compile Include="../src/Shared/Balloon/*.cs" LinkBase="Shared/Balloon" />
     <Compile Include="../src/Shared/Images/*.cs" LinkBase="Shared/Images" />
@@ -63,6 +65,10 @@
     <None Update="Content/Images/Stratagems/*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content/Images/Ui/*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content/Music/*.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Release-only reuse of verified XNB files when their tracked inputs are unchanged. -->
+  <ItemGroup Condition="'$(FolderVersePrebuiltContent)' != ''">
+    <Content Include="$(FolderVersePrebuiltContent)/**/*.xnb" Link="Content/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckStaticFontCoverage" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
     <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../tools/FontCoverage/FontCoverage.csproj&quot; --no-launch-profile --configuration &quot;$(Configuration)&quot; -- &quot;$(MSBuildProjectDirectory)&quot; &quot;$(MSBuildProjectDirectory)/../src/Shared&quot;"

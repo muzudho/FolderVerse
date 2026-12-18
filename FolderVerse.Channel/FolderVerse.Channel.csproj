@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <Version>0.1.0</Version><AssemblyName>FolderVerse.Channel</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../FolderVerse/FolderVerse-v001.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../src/Shared/ChannelProtocol/*.cs" LinkBase="ChannelProtocol"/></ItemGroup>
+  <ItemGroup><None Update="Setup.cmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always"/></ItemGroup>
+  <ItemGroup><None Update="README.md" CopyToPublishDirectory="PreserveNewest"/></ItemGroup>
+</Project>

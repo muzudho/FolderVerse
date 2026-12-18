@@ -26,6 +26,7 @@ public partial class Game1
             _lastAutoSaveTurn=_setup.Population.Turn;_hasAutoSave=true;_autoSaveError="";
             _autoSaveNoticeSeconds=AutoSaveNoticeDuration;
             _operations.Write("autosave_written",new{turn=_lastAutoSaveTurn,path=_autoSavePath});
+            ChannelSaveBoundary();
         }catch(Exception error){_autoSaveError="オートセーブに失敗しました";RecordFailure(error,"autosave_write");}
     }
     private void DrawAutoSaveNotice(Rectangle canvas,Matrix transform)
