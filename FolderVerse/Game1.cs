@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework.Input;
 
 public partial class Game1 : Game
 {
-    private enum Screen { Title, PlayerCount, ComputerPlayerCount, Rolling, Review, CastRolling, CastReview, PlacementRolling, PlacementReview, Ready, PlayerSelect, PlayerReady, LandConquest, Fortune, WorldStatus, Battle, Industry, Disposition, InactiveList, Hierarchy, Pocket, Transport, Ending, BattleResearch, LessonCatalog, OpeningBook, OpeningSpace, OpeningLottery, OpeningReview, Diplomacy, Newspaper }
+    private enum Screen { Title, PlayerCount, ComputerPlayerCount, Rolling, Review, CastRolling, CastReview, PlacementRolling, PlacementReview, Ready, PlayerSelect, PlayerReady, LandConquest, Fortune, WorldStatus, Battle, Industry, Disposition, InactiveList, Hierarchy, Pocket, Transport, Ending, BattleResearch, LessonCatalog, OpeningBook, OpeningSpace, OpeningLottery, OpeningReview, Diplomacy, Newspaper, BattleReport }
     private readonly GraphicsDeviceManager _graphics;
     private readonly Random _random=new();
     private WorldSetup _setup=new();
@@ -192,6 +192,7 @@ public partial class Game1 : Game
             else UpdateConquestOverview(gameTime.ElapsedGameTime.TotalSeconds,active && (enter || escape || click && ConquestSkipButton.Contains(_pointer)));
             _previousMouse=mouse;_previousKeyboard=keyboard;return;
         }
+        if(_screen==Screen.BattleReport){UpdateBattleReport(gameTime.ElapsedGameTime.TotalSeconds);_previousMouse=mouse;_previousKeyboard=keyboard;return;}
         if(TryBeginTurnNewspaper() || TryBeginPendingDiplomacy()){_previousMouse=mouse;_previousKeyboard=keyboard;return;}
         if(_screen==Screen.Newspaper){TurnNewspaperInput(active && click,active && enter,active && escape,gameTime.ElapsedGameTime.TotalSeconds);_previousMouse=mouse;_previousKeyboard=keyboard;return;}
         if(UpdateSubordinateDomestic(gameTime.ElapsedGameTime.TotalSeconds,escape) || UpdateComputerDomestic(gameTime.ElapsedGameTime.TotalSeconds,escape) ||
@@ -908,6 +909,7 @@ public partial class Game1 : Game
         if(_screen==Screen.Title)_spriteBatch.Draw(_titleScreen,canvas,Color.White); _spriteBatch.End();
         var transform=Matrix.CreateScale(canvas.Width/1920f,canvas.Height/1080f,1)*Matrix.CreateTranslation(canvas.X,canvas.Y,0);
         if(_conquestOverview){DrawConquestOverview(canvas,transform,viewport);if(_demoActive || AutomaticGame)DrawDemoOverlay(transform);DrawAutoSaveNotice(canvas,transform);_spriteBatch.Begin(transformMatrix:transform);DrawConquestTransition();_spriteBatch.End();DrawFullscreenCursor();base.Draw(gameTime);return;}
+        if(_screen==Screen.BattleReport){_spriteBatch.Begin(transformMatrix:transform);DrawBattleReport();_spriteBatch.End();DrawFullscreenCursor();LogDisplayedScreen();base.Draw(gameTime);return;}
         if(IsStatusScreen && GuideVisible){_spriteBatch.Begin(transformMatrix:transform);DrawGuideScene();DrawPhasePlaque();_spriteBatch.End();DrawFullscreenCursor();LogDisplayedScreen();base.Draw(gameTime);return;}
         if(_screen==Screen.Title){_spriteBatch.Begin(transformMatrix:transform);DrawTitleStartMenu();_spriteBatch.End();}
         if(_screen!=Screen.Title)

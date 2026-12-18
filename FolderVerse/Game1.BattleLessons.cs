@@ -26,6 +26,7 @@ public partial class Game1
     private static readonly Rectangle LessonSkip=new(1680,40,190,48);
     private void BeginBattleResearch()
     {
+        if(TryBeginBattleReport())return;
         StopBattleMusic();
         var seen=_setup.Lessons.Owned.Aggregate(BattleLesson.None,(a,b)=>a|b);
         _lessonRecipients=_setup.Lessons.Research();

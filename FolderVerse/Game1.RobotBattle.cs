@@ -51,7 +51,7 @@ public partial class Game1
         _screen=Screen.Transport;_transportAge=0;BeginPropagation();
     }
     private void FinishTransport()
-    {if(DeliveryPlayback){OpenMilitaryPhase();return;}if(_robotScenes.Length>0){_screen=Screen.Battle;_battleIntroAge=0;}else if(_setup.Lessons.Pending.Count>0)BeginBattleResearch();else BeginIndustry();}
+    {if(DeliveryPlayback){OpenMilitaryPhase();return;}if(_robotScenes.Length>0){_screen=Screen.Battle;_battleIntroAge=0;}else BeginBattleResearch();}
     private void UpdateTransport(double elapsed,bool proceed,double now)
     {
         // Wait for Draw to register the card, then advance only time after it ends.
@@ -79,7 +79,7 @@ public partial class Game1
         if(click && (_robotSummary?SummaryNewspaperSwitch.Contains(_pointer):NewspaperSwitch.Contains(_pointer)))
         {SwitchNewspaper();return;}
         if(!_robotSummary && _newspaperClock>=10)SwitchNewspaper();
-        if(_robotScenes.Length==0){BeginIndustry();return;}
+        if(_robotScenes.Length==0){BeginBattleResearch();return;}
         if(_robotSummary)
         {
 

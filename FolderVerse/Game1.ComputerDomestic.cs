@@ -17,9 +17,13 @@ public partial class Game1
     private PlannedPartMove _computerAssemblyDrop;
     private int _computerAssemblyIndex;
     private double _computerAssemblyAge;
+    private double _computerAssemblyFinishAge;
     private Point _computerAssemblyStart;
     private double _computerAssemblyPageAge;
     private Point _computerAssemblyEnd;
+    private PlannedPartMove[] _computerReservationSteps=Array.Empty<PlannedPartMove>();
+    private int _computerReservationIndex;
+    private double _computerReservationAge;
 
     private void ClearComputerAssembly()
     {
@@ -36,6 +40,8 @@ public partial class Game1
         if(HangarIntroProgress<1)return true;
         if(_computerAssemblyIndex==_computerAssemblySteps.Length)
         {
+            _computerAssemblyFinishAge+=elapsed;
+            if(_computerAssemblyFinishAge<.9)return true;
             ClearComputerAssembly();
             return false;
         }
@@ -165,13 +171,7 @@ public partial class Game1
             _setup.Relations.CanAct(node.Owner) && !_setup.Campaign.RobotBattles.LockedNode(node.Id))
             .ToArray();
         if(nodes.Length==0){ComputerPlayEvent("domestic_playback","not_shown_no_visible_nodes");return false;}
-        var assemblyNodes=HangarAssemblyAvailable?_setup.Robots.PartPlanning.AutomaticAssemblyNodes(_setup):null;
-        _computerDomesticNodes=nodes.GroupBy(node=>node.Owner).OrderBy(group=>WorldDayCycle.DawnPhase(_setup,group.Key)).ThenBy(group=>(group.Key+_setup.ActiveCount-_setup.Population.Turn%_setup.ActiveCount)%_setup.ActiveCount)
-            .Select(group=>group.OrderByDescending(node=>assemblyNodes?.Contains(HangarPlanningNodeAt(node.Id))==true)
-                .ThenByDescending(node=>_setup.Robots.PartPlanning.Orders.Any(o=>o.Source==node.Id && o.Target==node.Id && o.TargetRobotId.HasValue && o.Role==HangarReservation.None && !o.CombineWorkpieces && !o.SwapWarehouseParts))
-                .ThenByDescending(node=>_setup.Campaign.FunctionTransfers.Orders.Any(o=>o.Source==node.Id))
-                .ThenByDescending(node=>_setup.Robots.AssemblySelection(node.Id,node.Owner,true)!=null).First())
-            .ToArray();
+        _computerDomesticNodes=ComputerDomesticReviewNodes(nodes);
         _computerDomesticIndex=0;
         ComputerPlayEvent("domestic_playback","begin",new{nodes=_computerDomesticNodes.Select(n=>new{n.Id,n.Owner}).ToArray()});
         _computerDomesticAge=0;
@@ -180,8 +180,27 @@ public partial class Game1
         return true;
     }
 
+    private Node[] ComputerDomesticReviewNodes(Node[] nodes)
+    {
+        var assemblyNodes=HangarAssemblyAvailable?_setup.Robots.PartPlanning.AutomaticAssemblyNodes(_setup):null;
+        return nodes.GroupBy(node=>node.Owner).OrderBy(group=>WorldDayCycle.DawnPhase(_setup,group.Key)).ThenBy(group=>(group.Key+_setup.ActiveCount-_setup.Population.Turn%_setup.ActiveCount)%_setup.ActiveCount)
+            .SelectMany(group=>{
+                var ordered=group.OrderByDescending(node=>assemblyNodes?.Contains(HangarPlanningNodeAt(node.Id))==true)
+                .ThenByDescending(node=>_setup.Robots.PartPlanning.Orders.Any(o=>o.Source==node.Id && o.Target==node.Id && o.TargetRobotId.HasValue && o.Role==HangarReservation.None && !o.CombineWorkpieces && !o.SwapWarehouseParts))
+                .ThenByDescending(node=>_setup.Campaign.FunctionTransfers.Orders.Any(o=>o.Source==node.Id))
+                .ThenByDescending(node=>_setup.Robots.AssemblySelection(node.Id,node.Owner,true)!=null).ToArray();
+                var active=ordered.Where(node=>assemblyNodes?.Contains(HangarPlanningNodeAt(node.Id))==true ||
+                    _setup.Robots.PartPlanning.Orders.Any(o=>o.Source==node.Id || o.Target==node.Id) ||
+                    _setup.Campaign.FunctionTransfers.Orders.Any(o=>o.Source==node.Id)).ToArray();
+                return active.Length>0?active:ordered.Take(1);
+            })
+            .ToArray();
+    }
+
     private void FocusComputerDomestic(Node node)
     {
+        _computerReservationSteps=_setup.Robots.PartPlanning.Orders.Where(o=>o.Source==node.Id && o.Role!=HangarReservation.None).OrderBy(o=>o.Number).ToArray();
+        _computerReservationIndex=0;_computerReservationAge=0;
         _computerDomesticStage=0;
         _computerDomesticClickAge=double.NegativeInfinity;
         FocusDemoNode(node);
@@ -243,6 +262,7 @@ public partial class Game1
                     (_computerAssemblyStock,_computerAssemblySteps)=_setup.Robots.PartPlanning.AssemblyPlayback(_setup,HangarPlanningNode);
                     ComputerPlayEvent("assembly_playback",_computerAssemblyStock!=null?"prepared":"no_preview",new{steps=_computerAssemblySteps?.Length??0,node.Id});
                     _computerAssemblyIndex=0;
+                    _computerAssemblyFinishAge=0;
                     _computerAssemblyPageAge=0;
                     _pointer=_computerDomesticPoint;
                     if(_computerAssemblyStock!=null)
@@ -260,6 +280,10 @@ public partial class Game1
             }
             if(!skip && _computerDomesticStage==2 && _computerDomesticAge>=ComputerCheckClickTime)
             {
+                if(AdvanceComputerReservations(elapsed)){
+                    _computerDomesticAge=ComputerCheckClickTime;
+                    return true;
+                }
                 if(CanMarkComputerDomesticNode){
                     RecordComputerDomesticClick(NodeCheckButton.Center);
                     DomesticViewClick(_computerDomesticPoint);
@@ -307,6 +331,7 @@ public partial class Game1
                 0 when ComputerExhibition=>AutoDomesticNodePoint(_computerDomesticNodes[_computerDomesticIndex]),
                 0=>null,
                 1=>ComputerHangarPoint,
+                2 when _computerReservationIndex<_computerReservationSteps.Length=>_computerDomesticPoint,
                 2 when _computerDomesticAge>=ComputerCheckClickTime-.6 && CanMarkComputerDomesticNode=>NodeCheckButton.Center,
                 3=>InspectorClose.Center,
                 4=>null,
@@ -328,6 +353,7 @@ public partial class Game1
                 cursor=Vector2.SmoothStep(origin,cursor,Math.Clamp((float)(travelAge/duration),0,1));
             }
             _spriteBatch.Begin(transformMatrix:transform);
+            DrawComputerReservation();
             DrawDemoHand(cursor,swing);
             _spriteBatch.End();
             return;
