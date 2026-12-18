@@ -26,7 +26,7 @@ sealed class WarLayout(string output):Game1{
   Check(panel.Left>=0&&panel.Right<960&&panel.Bottom<=670,"war panel fits left side above both medallions");Check(map.Left<1000&&map.Width>900,"war map gains over 300 pixels of width");
   Check(!panel.Intersects(new Rectangle(20,764,312,304))&&!panel.Intersects(new Rectangle(221,706,98,98)),"war panel does not overlap player or subordinate medal");
   net.RestrictNodeActions=true;net.ActionTargetNodes.Clear();var color=new Color(80,170,220);Check(net.NodeFlagTint(home.Id,color)==color&&net.NodeTint(home.Id,color)!=color,"war flags stay enabled while unavailable buildings stay disabled");
-  Call("SelectMoveNode",target.Id);CheckPages();
+  Call("SelectMoveNode",target.Id);Check(globe.GlobeZoom==2,"selected attack target zooms in for spectators");CheckPages();
  }
  void CheckPages(){
   var sources=(IList)Get("_invasionSources");int source=-1;for(int i=0;i<sources.Count;i++)if((int)sources[i]!.GetType().GetField("Node")!.GetValue(sources[i])! == home.Id && !(bool)sources[i]!.GetType().GetField("Queen")!.GetValue(sources[i])!){source=i;break;}
@@ -40,13 +40,17 @@ sealed class WarLayout(string output):Game1{
   var bounds=(Rectangle)Row(last,"Bounds");int firstSlot=(int)Row(last,"FirstSlot");var card=(Rectangle)typeof(Game1).GetMethod("InvasionCardAt",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{bounds,124-firstSlot})!;
   Check((bool)Call("InvasionClick",card.Center),"last robot card is clickable on its own page");
   var chosen=(HashSet<long>)sources[source]!.GetType().GetField("Robots")!.GetValue(sources[source])!;Check(chosen.Contains(w.Robots.Nodes[home.Id].Robots[124].Id),"last-page click reserves the intended robot");
-  Set("_invasionPage",(int)Call("InvasionPageForSource",source));Call("FocusDemoNode",target);
+  Set("_invasionPage",(int)Call("InvasionPageForSource",source));Call("FocusDemoNodeAtZoom",target,2f);
+  var hovered=((IEnumerable)Call("InvasionVisibleRows")).Cast<object>().First(row=>(int)Row(row,"Index")==source);
+  Set("_pointer",((Rectangle)Call("InspectorScreenBounds",(Rectangle)Row(hovered,"Bounds"))).Center);
  }
  protected override void Update(GameTime t){}
  protected override void Draw(GameTime t){
   using var image=new RenderTarget2D(GraphicsDevice,1920,1080);GraphicsDevice.SetRenderTarget(image);GraphicsDevice.Clear(new Color(16,35,47));batch.Begin();Call("DrawStatusUi");batch.End();GraphicsDevice.SetRenderTarget(null);using(var file=File.Create(Path.Combine(output,frame==0?"war-compact-globe.png":"war-compact-net.png")))image.SaveAsPng(file,1920,1080);
   var pixels=new Color[1920*1080];image.GetData(pixels);Check(!Enumerable.Range(676,78).Any(y=>Enumerable.Range(54,760).Any(x=>pixels[y*1920+x]==new Color(19,35,46))),"robot cards never spill below the compact panel");
+  Check(Get("_hoveredInvasionRouteKey")!=null && ((int[])Get("_hoveredInvasionRoute")).Length>=2,"hovered source uses real attack route");
+  Check(pixels.Any(p=>p==new Color(255,166,91)),"hovered route draws directional overlay on map");
   Check(net.KeepFlagsEnabled,"war keeps normal flag colors during rendering");
-  if(frame++==0){Set("_statusGlobe",false);Call("FocusDemoNode",target);}else{Call("CloseMovement");Call("UpdateMapInteractionState");Check(!net.KeepFlagsEnabled,"leaving war restores ordinary flag palette");Call("OpenMovementWithFit",false);Set("_domesticSlide",1f);var peace=(Rectangle)Prop("NodeInspectorBounds");var peaceMap=(Rectangle)Prop("MapViewBounds");Check(peace.Bottom<=670&&peace.Right<960&&peaceMap.Width>900,"peace movement shares the short left inspector and wide map");var confirm=(Rectangle)typeof(Game1).GetField("ConfirmMoveButton",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;Check(confirm.Bottom<=670,"peace reservation button stays inside compact panel");Console.WriteLine("PASS compact war and peace inspectors, flag colors and paged robot selection");Exit();}
+  if(frame++==0){Set("_statusGlobe",false);Call("FocusDemoNodeAtZoom",target,2f);}else{Call("CloseMovement");Call("UpdateMapInteractionState");Check(!net.KeepFlagsEnabled,"leaving war restores ordinary flag palette");Call("OpenMovementWithFit",false);Set("_domesticSlide",1f);var peace=(Rectangle)Prop("NodeInspectorBounds");var peaceMap=(Rectangle)Prop("MapViewBounds");Check(peace.Bottom<=670&&peace.Right<960&&peaceMap.Width>900,"peace movement shares the short left inspector and wide map");var confirm=(Rectangle)typeof(Game1).GetField("ConfirmMoveButton",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;Check(confirm.Bottom<=670,"peace reservation button stays inside compact panel");Console.WriteLine("PASS compact war and peace inspectors, flag colors and paged robot selection");Exit();}
  }
 }

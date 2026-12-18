@@ -14,6 +14,7 @@ public partial class Game1
     {
         if(_warPlanning && _selectedMoveNode>=0 && !MapTransitionActive && !_net.IsAnimating)
         {
+            DrawHoveredInvasionRoute();
             var shown=new HashSet<(int,int)>();
             foreach(var row in _invasionSources.Where(row=>
                 _setup.Nodes.All[row.Node].Purpose==NodePurpose.Frontline && InvasionRobots(row).Length>0))
@@ -88,6 +89,7 @@ public partial class Game1
     private bool EnemyTarget(int id)=>_setup.Nodes.All[id].Owner<0 || !_setup.Relations.Allied(_setup.PlayerSlot,_setup.Nodes.All[id].Owner);
     private void BuildInvasionSources(int target)
     {
+        _hoveredInvasionRouteKey=null;
         _invasionSources.Clear();_invasionPage=0;_invasionPicker=-1;
         foreach(var node in _setup.Nodes.All.Where(n=>CanPlanRuler(n.Owner) &&
             (DomesticOperationsAllowed?PlanningCanAttackFrom(n.Owner,n.Id,target):_setup.Campaign.RobotBattles.CanAttackFrom(_setup,n.Owner,n.Id,target))))

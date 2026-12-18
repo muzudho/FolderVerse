@@ -24,17 +24,18 @@ public partial class Game1
         FocusDemoNode(first);
         _demoDomesticAge=0;return false;
     }
-    private void FocusDemoNode(Node node)
+    private void FocusDemoNode(Node node)=>FocusDemoNodeAtZoom(node,1);
+    private void FocusDemoNodeAtZoom(Node node,float zoom)
     {
         Vector2 at;
         if(_statusGlobe){
-            _world.ManualOrientation=null;_world.GlobeZoom=1;
+            _world.ManualOrientation=null;_world.GlobeZoom=zoom;
             var position=_setup.Routes.Position(node.Cell,node.Center);FocusGlobePosition(position);
             if(!_world.ProjectVisible(position,_setup.Cells[node.Cell].Normal,_yaw,_pitch,StatusGlobeArea,out at))return;
             var delta=MapViewBounds.Center.ToVector2()-at;
             _world.GlobePan+=new Vector2(delta.X/StatusGlobeArea.Width,delta.Y/StatusGlobeArea.Height);
         }else{
-            _net.FitNodesAtSource(_setup,node,NetPanel,4);
+            _net.FitNodesAtSource(_setup,node,NetPanel,4*zoom);
             at=_net.NodePosition(_setup,node,NetPanel);
             _net.Drag(MapViewBounds.Center.ToVector2()-at);
         }

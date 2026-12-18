@@ -69,6 +69,13 @@ public sealed partial class RobotCampaign
     internal int[] OutpostAttackPath(WorldSetup world,int owner,int source,int target)=>
         OutpostRoutes(world,owner,source,MarchRoutes(world,source)).GetValueOrDefault(target);
 
+    internal int[] PreviewAttackPath(WorldSetup world,int owner,int source,int target)
+    {
+        if(source==target)return new[]{source};
+        var routes=MarchRoutes(world,source);
+        return routes.ContainsKey(target)?MarchPath(routes,target):OutpostRoutes(world,owner,source,routes).GetValueOrDefault(target);
+    }
+
     private static bool MarchEndpoint(WorldSetup world,int node,ISet<int> emptied)=>
         world.Nodes.All[node].Functional && !(emptied?.Contains(node)??false);
 

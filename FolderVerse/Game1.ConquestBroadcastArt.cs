@@ -70,9 +70,9 @@ public partial class Game1
             _ui.Box(new(x,y,4,4),new Color(73,67,50));_ui.Box(new(x,y,3,1),new Color(246,224,171));
         }
         var ink=electronic?new Color(175,244,203):new Color(67,52,37);
-        _ui.Center($"脱落 {eliminated}名",new(display.X+8,display.Y,204,display.Height),.40f,ink);
+        PortraitHudLayout.CenterLines(_ui,_font,new[]{$"脱落 {eliminated}名"},new(display.X+8,display.Y,204,display.Height),.40f,ink);
         _ui.Box(new(display.Center.X,display.Y+7,1,display.Height-14),ink*.4f);
-        _ui.Center($"手下 {followers}名",new(display.Center.X+8,display.Y,204,display.Height),.40f,ink);
+        PortraitHudLayout.CenterLines(_ui,_font,new[]{$"手下 {followers}名"},new(display.Center.X+8,display.Y,204,display.Height),.40f,ink);
     }
     private void DisposeBroadcastArt(){DisposeConquestFocus();foreach(var art in _broadcastArt.Values)art.Dispose();_broadcastArt.Clear();}
 }

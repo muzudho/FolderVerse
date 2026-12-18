@@ -105,7 +105,7 @@ public partial class Game1
                 _computerWarClick=WarButton.Center;
                 MapOverlayClick(_computerWarClick,false);
                 if(!_warPlanning)break;
-                FocusDemoNode(_setup.Nodes.All[order.TargetNode]);
+                FocusDemoNodeAtZoom(_setup.Nodes.All[order.TargetNode],2);
                 return true;
             case 1:
                 var target=_setup.Nodes.All[order.TargetNode];

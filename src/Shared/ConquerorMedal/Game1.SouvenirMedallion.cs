@@ -26,6 +26,7 @@ public partial class Game1
         _coinEntryPending=true;_coinEntryStarted=-1;_coinEntrySound=false;
     }
     private void DrawDomesticMedallion(int ruler,Vector2 center){
+        if(UsesWantedMedallion(ruler)){DrawWantedMedallion(ruler,center);return;}
         if(_coinEntryPending){
             bool covered=_conquestOverview || GuideVisible || _lastCutInPhase!=PlanningPhaseLabel || _coinClock-_cutInStarted<PhaseCutInSeconds;
             if(covered){DrawSouvenirCoin(ruler,center,new(true,1,0));return;}
@@ -42,6 +43,7 @@ public partial class Game1
         art.SetData(pixels);return art;
     }
     private void DrawSouvenirCoin(int ruler,Vector2 center,MedallionPose pose){
+        if(UsesWantedMedallion(ruler)){DrawWantedMedallion(ruler,center);return;}
         _coinFront??=LoadCoinArt("souvenir-front-neutral-v001.png");_coinBack??=LoadCoinArt("souvenir-back-neutral-v001.png");
         if(!ReferenceEquals(_coinRankWorld,_setup) || _coinRankTurn!=_setup.Population.Turn || _coinRanks.Count!=_setup.ActiveCount){
             _coinRanks.Clear();foreach(var row in _setup.Relations.ProvisionalRanking(_setup))_coinRanks[row.Ruler]=row.Rank;
@@ -79,5 +81,5 @@ public partial class Game1
         try{_coinChime??=new SoundEffect(SouvenirMedallion.ChimePcm(),22050,AudioChannels.Mono);_coinChime.Play(.55f*SeGain,0,0);}
         catch(NoAudioHardwareException error){_coinAudioUnavailable=true;RecordFailure(error,"medallion_chime");}
     }
-    private void DisposeSouvenirMedallions(){_coinFront?.Dispose();_coinBack?.Dispose();_coinChime?.Dispose();foreach(var portrait in _coinPortraits.Values)portrait.Art.Dispose();_coinPortraits.Clear();}
+    private void DisposeSouvenirMedallions(){_wantedPoster?.Dispose();_coinFront?.Dispose();_coinBack?.Dispose();_coinChime?.Dispose();foreach(var portrait in _coinPortraits.Values)portrait.Art.Dispose();_coinPortraits.Clear();}
 }
