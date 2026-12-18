@@ -44,4 +44,4 @@ Windowsログオン時の自動起動登録は行いません。常駐させる�
 
 `tests/Channel` はSHA-256、ZIP、対応版選別に加え、`tests/ChannelFakeGame` の検証専用プロセスで起動確認・更新・失敗復旧・保存の保全を確認します。実ゲームや実セーブは使いません。`tests/GameChannel` は実ゲームコードの隔離ホストで、手動/一時停止保護・セーブ成功後の終了・復元を検査します。出力はAGENTS.mdに従いNASの作業別フォルダーを指定してください。
 
-GitHub API仕様：[Releases](https://docs.github.com/en/rest/releases/releases)、[Release assets](https://docs.github.com/en/rest/releases/assets)。公開ネットワークと本番リリースでの無人切替は、最初の対応版を公開してから確認します。
+GitHub API仕様：[Releases](https://docs.github.com/en/rest/releases/releases)、[Release assets](https://docs.github.com/en/rest/releases/assets)。2026-12-18に、認証なしの公開APIからv0.18.0の選択・ダウンロード・SHA-256照合・展開、および公開チャンネルZIPのセットアップとショートカット作成を隔離フォルダーで確認しました。公開ゲームの再開・保存後の更新終了も検証済みです。長時間の無人運用と将来版への実更新は継続確認します。
