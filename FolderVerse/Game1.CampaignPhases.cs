@@ -25,6 +25,7 @@ public partial class Game1
             }
         }
         if(!automaticAll && !_setup.Campaign.Stratagems.Commit(_setup,_setup.TurnPlayer,out string reason)){_inputOutcome="turn_end_blocked_stratagem";_operations.Write("turn_end_blocked_stratagem",new{controller=_setup.TurnPlayer,reason,pending=_setup.Campaign.Stratagems.Pending.Where(p=>p.Controller==_setup.TurnPlayer).ToArray()});_stratagemMessage=reason;_stratagemManual=false;_stratagemReservationsOpen=false;_stratagemPage=0;_stratagemGroup=-1;_stratagemSelected=(int)_setup.Campaign.Stratagems.Pending.First(p=>p.Controller==_setup.TurnPlayer && reason.Contains(StratagemPlans.Title(p.Match.Kind))).Match.Kind;return;}
+        CaptureTurnHandoff();
         SaveDomesticCamera();
         if(!automaticAll && BeginSubordinateDomestic())return;
         SubmitDomesticPhase(automaticAll);

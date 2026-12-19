@@ -82,5 +82,5 @@ public partial class Game1
         foreach(var segment in PhasePlaqueSegments(_phasePlaqueFrameSource,target))
             if(segment.Target.Width>0)_spriteBatch.Draw(_phasePlaqueFrame,segment.Target,segment.Source,tint);
     }
-    private void DisposePhasePlaques(){_phasePlaqueFrame?.Dispose();_phasePlaqueIcons?.Dispose();_phasePlaqueSubtitle?.Dispose();_phasePlaqueFrame=_phasePlaqueIcons=_phasePlaqueSubtitle=null;}
+    private void DisposePhasePlaques(){DisposeDayCalendar();_phasePlaqueFrame?.Dispose();_phasePlaqueIcons?.Dispose();_phasePlaqueSubtitle?.Dispose();_phasePlaqueFrame=_phasePlaqueIcons=_phasePlaqueSubtitle=null;}
 }

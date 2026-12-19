@@ -18,6 +18,7 @@ public partial class Game1
     {
         if(_conquestOverview || _screen is not (Screen.WorldStatus or Screen.Disposition) || !DomesticOperationsAllowed ||
             _setup.Industry.Pending || (_paperReadTurn==_setup.Population.Turn && _paperReadCountry==_setup.PlayerSlot) || _setup.TutorialStep>0)return false;
+        if(TryStartTurnHandoff())return true;
         _paperReadTurn=_setup.Population.Turn;_paperReadCountry=_setup.PlayerSlot;_paperReturnScreen=_screen;
         _turnPapers=TurnNewspaper.Build(_setup,_setup.PlayerSlot);_turnPaperIndex=0;_paperAge=_paperIdle=0;
         if(_turnPapers.Length>0){SelectPaperCountry(_turnPapers[0].Country);BeginPaperScenes();}

@@ -6,14 +6,14 @@ public partial class Game1
 {
     private static Rectangle RouteLayerButton(int index)=>index==2?new(1260,146,344,44):new(1616,146,242,44);
 
-    private static readonly Rectangle MapViewButton=new(1572,86,286,48);
+    private static readonly Rectangle MapViewButton=new(1700,86,158,48);
     private Texture2D _mapViewToggleArt;
     private readonly Rectangle[] _mapViewToggleIcons=new Rectangle[4];
     private int _selectedMapCell=-1;
     private bool _simpleDisplayOpen;
     private bool _displayFilterOpen;
     private const int DefaultDomesticHiddenMapFilters=(1<<24)|(1<<21)|(1<<23); // Dark foreign edges; danger style for own/subordinate borders.
-    private static readonly Rectangle SimpleDisplayButton=new(1260,86,144,48),DisplayFilterButton=new(1416,86,144,48);
+    private static readonly Rectangle SimpleDisplayButton=new(1452,86,112,48),DisplayFilterButton=new(1576,86,112,48);
     private static readonly Rectangle DisplayBreakerAutomaticRow=new(1260,246,650,44);
     private static readonly Rectangle DisplayFilterHeader=new(1416,202,470,44);
     private static readonly Rectangle DisplayFilterReset=new(1416,692,470,44);

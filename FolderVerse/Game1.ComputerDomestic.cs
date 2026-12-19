@@ -147,6 +147,7 @@ public partial class Game1
 
     private void ShowComputerView(int ruler)
     {
+        if(_setup.PlayerSlot!=ruler && DomesticOperationsAllowed)CaptureTurnHandoff();
         ClearComputerAssembly();
         ResetInspector();
         _setup.SelectTurnRuler(ruler);

@@ -34,7 +34,7 @@ public partial class Game1
         Screen.Disposition=>("内政","捕虜の処遇",1),
         _=>null
     };
-    private void DrawPhasePlaque(){if(CurrentPhasePlaque is {} label)DrawPhasePlaqueLabel(label.Main,label.Sub,label.Icon);DrawPopupHints();}
+    private void DrawPhasePlaque(){if(CurrentPhasePlaque is {} label){DrawPhasePlaqueLabel(label.Main,label.Sub,label.Icon);DrawDayCalendar();}DrawPopupHints();}
     private void DrawPhaseBackdropLogo(){
         // Translate the watermark without changing its aspect ratio; clip the part below the canvas.
         const int top=176,height=1080-top;
