@@ -10,3 +10,5 @@ Windows x64向けの無料試遊版です。**FolderVerse-v0.18.3-win-x64.zip** 
 [フォルダーバース・チャンネル v0.1.0](https://github.com/muzudho/FolderVerse/releases/tag/channel-v0.1.0) に対応しています。観戦中の更新はチャンネルが安全な保存境界で行います。
 
 [開発日誌](https://github.com/muzudho/FolderVerse/blob/v0.18.3/docs/dev/log/2026/12.md)
+
+2026-12-20追記: v0.18.3のZIPには親フォルダーがあり、チャンネルの自動導入では直下の連携マーカーを検出できませんでした。ZIP構造を修正した[v0.18.4](https://github.com/muzudho/FolderVerse/releases/tag/v0.18.4)を使用してください。v0.18.3の既存公開物は変更していません。
