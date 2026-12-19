@@ -71,7 +71,7 @@ public partial class Game1 : Game
         _graphics=new GraphicsDeviceManager(this) { PreferredBackBufferWidth=1920,PreferredBackBufferHeight=1080,PreferredDepthStencilFormat=DepthFormat.Depth24 };
         IsFixedTimeStep=true;TargetElapsedTime=TimeSpan.FromSeconds(1d/18);_graphics.SynchronizeWithVerticalRetrace=false;
         InactiveSleepTime=TimeSpan.Zero;
-        Content.RootDirectory="Content"; Window.Title="Folder Verse"; Window.AllowUserResizing=true; IsMouseVisible=true;
+        Content.RootDirectory="Content"; Window.Title=$"Folder Verse - v{typeof(Game1).Assembly.GetName().Version?.ToString(3)}"; Window.AllowUserResizing=true; IsMouseVisible=true;
         _operations.Write("ime_state",new{stage="before_game",state=ImeBeforeGame,visualStudio=ImeVisualStudioBeforeGame});
         LogImeState("game_created");
         Activated+=(_,_)=>LogImeState("activated");
