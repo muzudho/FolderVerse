@@ -29,6 +29,34 @@ if(!changes.Any(r=>r.RootElement.GetProperty("entity").GetString()==$"robot/node
    !changes.Any(r=>r.RootElement.GetProperty("entity").GetString()==$"robot/node/{target.Id}/{robot.Id}" && r.RootElement.GetProperty("change").GetString()=="added"))throw new Exception("Robot movement missing");
 if(rows.Any(r=>r.RootElement.TryGetProperty("pointer",out _) || r.RootElement.TryGetProperty("screen",out _)))throw new Exception("UI leaked");
 if(log.Error!=null)throw new Exception(log.Error);
+// Domain summaries must distinguish interception from occupation, without animation data.
+var encounter=new RobotEncounter{Id=9001,Source=source.Id,Target=target.Id,Kind=BattleKind.Edge,Finished=true,InterceptOwner=1};
+var fight=new BattleState(123){Kind=BattleKind.Edge,Finished=true,Winner=0,GlobalTurn=4,Turn=7,NoWillCount=6};
+fight.Armies.Add(new BattleArmy{Owner=0,HomeNode=source.Id,NoWillCount=6});
+fight.Units.Add(new BattleUnit{Id=9002,Owner=0,Role=BattleRole.Queen,Retreated=true});
+fight.Units.Add(new BattleUnit{Id=9003,Owner=0,Robot=robot});
+fight.Armies[0].Waiting.Enqueue(new BattleUnit{Id=9004,Owner=0,Robot=robot with {Id=9005},Fallen=true});
+encounter.Battles.Add(fight);w.Campaign.RobotBattles.Encounters.Add(encounter);
+string worldBefore=JsonSerializer.Serialize(AutoSaveStore.Capture(w));
+log.Snapshot(w,"test.encounter");
+if(worldBefore!=JsonSerializer.Serialize(AutoSaveStore.Capture(w)))throw new Exception("Replay capture mutated battle/world");
+using(var entry=JsonDocument.Parse(File.ReadLines(log.FilePath).Last())){
+    var e=entry.RootElement.GetProperty("state").GetProperty("encounter/9001");var b=e.GetProperty("battles")[0];
+    if(e.GetProperty("Kind").GetString()!="Edge" || e.GetProperty("InterceptOwner").GetInt32()!=1 || b.GetProperty("Winner").GetInt32()!=0 ||
+        b.GetProperty("GlobalTurn").GetInt32()!=4 || b.GetProperty("noWillLimit").GetInt32()!=10 || b.GetProperty("participants").GetArrayLength()!=3)
+        throw new Exception("Interception result/participants lost");
+    var queen=b.GetProperty("participants")[0];
+    if(!queen.GetProperty("Retreated").GetBoolean() || queen.GetProperty("Fallen").GetBoolean() || queen.GetProperty("robotId").ValueKind!=JsonValueKind.Null)
+        throw new Exception("Queen retreat confused with fall or robot");
+    if(b.GetProperty("participants")[1].GetProperty("robotId").GetInt64()!=robot.Id || !b.GetProperty("participants")[2].GetProperty("Fallen").GetBoolean())
+        throw new Exception("Physical robot IDs or waiting participants lost");
+    if(e.GetRawText().Contains("Position") || e.GetRawText().Contains("pointer"))throw new Exception("Battle presentation leaked");
+}
+before=File.ReadLines(log.FilePath).Count();log.Snapshot(w,"same encounter");
+if(File.ReadLines(log.FilePath).Count()!=before)throw new Exception("Unchanged encounter duplicated");
+using(ReplayLog.Begin(w,"test.encounter.clear"))w.Campaign.RobotBattles.Encounters.Clear();
+if(!File.ReadLines(log.FilePath).Any(line=>line.Contains("\"entity\":\"encounter/9001\"")&&line.Contains("\"change\":\"removed\"")))throw new Exception("Discarded encounter history lost");
+Console.WriteLine("PASS: interception result, queen retreat, physical robot IDs, waiting participants, no UI, immutable capture and retained history");
 // Exercise actual CPU planner checkpoints with a synthetic world, never a user's save.
 w.Campaign.FinishDomestic(w,true);
 if(log.Error!=null)throw new Exception(log.Error);

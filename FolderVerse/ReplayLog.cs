@@ -117,6 +117,15 @@ public sealed class ReplayLog
         Add("trade/offers",w.Campaign.Trade.Offers);
         Add("trade/replies",w.Campaign.Trade.Replies);
         Add("march/planned",w.Campaign.PlannedOrders);
+        // Keep domain outcomes after encounters leave the live world. An edge victory is
+        // not a captured node, and a withdrawn queen is different from a fallen queen.
+        foreach(var e in w.Campaign.RobotBattles.Encounters)
+            Add($"encounter/{e.Id}",new{e.Id,e.Source,e.Target,e.Kind,e.Finished,e.InterceptOwner,
+                battles=e.Battles.Select(b=>new{b.GlobalTurn,b.Turn,b.Kind,b.Finished,b.Winner,
+                    b.FlagDefenseTurns,b.NoWillCount,flagDefenseLimit=b.Rules.FlagDefenseTurns,noWillLimit=b.Rules.NoWillTurns,
+                    armies=b.Armies.Select(a=>new{a.Owner,a.HomeNode,a.Withdrawing,a.NoWillCount}).ToArray(),
+                    participants=b.Units.Concat(b.Armies.SelectMany(a=>a.Waiting))
+                        .Select(u=>new{u.Id,u.Owner,u.Role,robotId=u.Robot?.Id,u.Fallen,u.Retreated,u.Retreating}).ToArray()}).ToArray()});
         Add("stratagem/pending",w.Campaign.Stratagems.Pending);
         foreach(var m in w.Salvage.Missions)Add($"salvage/{m.Id}",new{m.Id,m.Owner,m.Source,m.Node,m.Destination,m.DeliveryNode,m.Pocket,m.Pending,m.ReturnRequested,m.Returning,m.Finished,worker=m.Worker?.Id,m.Targets,cargo=m.Cargo.Select(r=>new{r.Id,r.Owner,r.Parts}).ToArray(),m.LoanCount});
         foreach(var intake in w.Robots.ProductionIntakes)Add($"intake/{intake.Product.Id}",new{intake.Source,intake.Target,product=new{intake.Product.Id,intake.Product.Owner,intake.Product.Parts}});
