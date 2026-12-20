@@ -237,10 +237,13 @@ public partial class Game1
             if(!skip && _computerDomesticStage==0 && _computerDomesticAge>=ComputerViewLeadIn)
             {
                 _computerDomesticStage=-1;
-                if(ComputerDomesticPosition(node,out var position) && MapViewBounds.Contains(position.ToPoint()))
+                bool positioned=ComputerDomesticPosition(node,out var position);
+                bool inside=MapViewBounds.Contains(position.ToPoint());
+                int hit=-1;
+                if(positioned && inside)
                 {
                     var point=position.ToPoint();
-                    int hit=_statusGlobe?HitGlobeNode(point):_net.HitNode(_setup,NetPanel,point);
+                    hit=_statusGlobe?HitGlobeNode(point):_net.HitNode(_setup,NetPanel,point);
                     if(hit==node.Id)
                     {
                         OpenNodeInspector(hit);
@@ -250,7 +253,15 @@ public partial class Game1
                         ComputerPlayEvent("open_node_office","opened",new{node.Id});
                     }
                 }
-                if(_computerDomesticStage<0)ComputerPlayEvent("open_node_office","fallback_not_hittable",new{node.Id});
+                if(_computerDomesticStage<0)ComputerPlayEvent("open_node_office","fallback_not_hittable",new{
+                    node.Id,positioned,inside,hit,
+                    aim=new{x=position.X,y=position.Y},
+                    bounds=new{x=MapViewBounds.X,y=MapViewBounds.Y,width=MapViewBounds.Width,height=MapViewBounds.Height},
+                    nodeVisible=_net.NodeVisible(_setup,node),slide=_domesticSlide,
+                    yaw=_yaw,pitch=_pitch,zoom=_world.GlobeZoom,
+                    pan=new{x=_world.GlobePan.X,y=_world.GlobePan.Y},
+                    manualOrientation=_world.ManualOrientation.HasValue,
+                    _net.HiddenMapFilters,_net.ShowRoutes,_net.ShowMapSymbols});
             }
             if(!skip && _computerDomesticStage==1 && _computerDomesticAge>=ComputerHangarClickTime)
             {
