@@ -228,6 +228,10 @@ public partial class Game1
     private bool UpdateComputerDomestic(double elapsed,bool skip)
     {
         if(_computerDomesticNodes==null)return false;
+        // Turn handoff and the morning paper can replace the focus requested before playback.
+        // Restore it once when domestic playback actually resumes, before moving the cursor.
+        if(!skip && _computerDomesticStage==0 && _computerDomesticAge==0)
+            FocusDemoNode(_computerDomesticNodes[_computerDomesticIndex]);
         _animationTime+=(float)elapsed;
         UpdateDomesticSlide((float)elapsed);
         _computerDomesticAge+=elapsed;

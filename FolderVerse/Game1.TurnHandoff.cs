@@ -1,11 +1,15 @@
 namespace FolderVerse;
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
 public partial class Game1
 {
-    private const float TurnHandoffSeconds=2.4f;
+    private const float TurnHandoffSeconds=3.8f;
+    private bool _turnHandoffPaperPrepared;
+    private Vector3 _turnHandoffLanding;
+    private Quaternion _turnHandoffLandingRotation;
     private float _turnHandoffAge=-1;
     private int _turnHandoffFrom=-1;
     private bool _turnHandoffGlobe;
@@ -44,6 +48,7 @@ public partial class Game1
     private bool TryStartTurnHandoff()
     {
         if(!ReferenceEquals(_turnHandoffWorld,_setup)){
+            _turnHandoffPaperPrepared=false;
             _turnHandoffAge=-1;_turnHandoffFrom=-1;_turnHandoffFrame?.Dispose();_turnHandoffFrame=null;return false;
         }
         if(_turnHandoffFrom<0 || _turnHandoffFrom==_setup.PlayerSlot || TurnHandoffActive)return false;
@@ -55,6 +60,19 @@ public partial class Game1
         _turnHandoffZoomTo=_world.GlobeZoom;_turnHandoffPanTo=_world.GlobePan;
         _turnHandoffAnchorTo=_world.GlobeAnchor;
         _turnHandoffNetTo=_net.CaptureView();
+        // Pick an unoccupied terrain dot in this region, without adding a building to the simulation.
+        int cell=node?.Cell??_setup.ConquerorLocations[_setup.PlayerSlot];
+        var occupied=_setup.Nodes.All.Where(n=>n.Cell==cell).Select(n=>n.Center).ToArray();
+        var dot=Enumerable.Range(0,TerrainRoutes.Detail*TerrainRoutes.Detail)
+            .Select(i=>new Point(i%TerrainRoutes.Detail,i/TerrainRoutes.Detail))
+            .OrderByDescending(p=>occupied.Length==0?0:occupied.Min(q=>Vector2.DistanceSquared(p.ToVector2(),q.ToVector2())))
+            .ThenBy(p=>Vector2.DistanceSquared(p.ToVector2(),new Vector2(4.5f))).First();
+        _turnHandoffLanding=_setup.Routes.Position(cell,dot);
+        if(_statusGlobe){
+            FocusGlobePosition(_turnHandoffLanding);
+            _turnHandoffLandingRotation=Quaternion.CreateFromRotationMatrix(_world.DisplayOrientation(_yaw,_pitch));
+        }
+        BeginPaperScenes();_turnHandoffPaperPrepared=true;
         _turnHandoffAge=0;
         UpdateTurnHandoff(0);
         return true;
@@ -65,10 +83,11 @@ public partial class Game1
         _turnHandoffAge+=Math.Max(0,(float)elapsed);
         float t=MathHelper.SmoothStep(0,1,MathHelper.Clamp((_turnHandoffAge-.4f)/1.5f,0,1));
         if(_statusGlobe){
-            _world.ManualOrientation=Quaternion.Slerp(_turnHandoffRotationFrom,_turnHandoffRotationTo,t);
-            _world.GlobeZoom=MathHelper.Lerp(Math.Min(_turnHandoffZoomFrom,.85f),_turnHandoffZoomTo,t);
-            _world.GlobePan=Vector2.Lerp(_turnHandoffPanFrom,_turnHandoffPanTo,t);
-            _world.GlobeAnchor=Vector3.Lerp(_turnHandoffAnchorFrom??Vector3.Zero,_turnHandoffAnchorTo??Vector3.Zero,t);
+            float dive=MathHelper.SmoothStep(0,1,MathHelper.Clamp((_turnHandoffAge-1.9f)/1.7f,0,1));
+            _world.ManualOrientation=Quaternion.Slerp(_turnHandoffRotationFrom,_turnHandoffLandingRotation,t);
+            _world.GlobeZoom=MathHelper.Lerp(Math.Min(_turnHandoffZoomFrom,.85f),_turnHandoffZoomTo,t)*MathF.Pow(50,dive);
+            _world.GlobePan=Vector2.Lerp(_turnHandoffPanFrom,Vector2.Zero,t);
+            _world.GlobeAnchor=Vector3.Lerp(_turnHandoffAnchorFrom??Vector3.Zero,_turnHandoffLanding,t);
         }else{
             // Keep the destination face layout; move its camera, rather than rotating the unfolded map.
             var from=_turnHandoffNetFrom;
@@ -77,6 +96,10 @@ public partial class Game1
                 Pan=Vector2.Lerp(from.CenterFace==_turnHandoffNetTo.CenterFace?from.Pan:Vector2.Zero,_turnHandoffNetTo.Pan,t)});
         }
         if(_turnHandoffAge>=TurnHandoffSeconds){
+            // The cinematic camera must never become the subsequent domestic camera.
+            _world.ManualOrientation=_turnHandoffRotationTo;_world.GlobeZoom=_turnHandoffZoomTo;
+            _world.GlobePan=_turnHandoffPanTo;_world.GlobeAnchor=_turnHandoffAnchorTo;
+            _net.RestoreView(_turnHandoffNetTo);
             _turnHandoffAge=-1;_turnHandoffFrom=-1;
             _turnHandoffFrame?.Dispose();_turnHandoffFrame=null;
             TryBeginTurnNewspaper();
@@ -133,6 +156,21 @@ public partial class Game1
             Depart(new Rectangle(1670,170,250,720),250,0);
             if(_turnHandoffInspector)Depart(new Rectangle(348,170,930,720),-1280,0);
         }
+        DrawTurnHandoffArrival();
         _spriteBatch.End();
+    }
+    private void DrawTurnHandoffArrival()
+    {
+        float t=MathHelper.Clamp((_turnHandoffAge-2.6f)/1.2f,0,1);
+        if(t<=0)return;
+        // Both panes grow out of the same terrain dot and become the exact opening newspaper scene.
+        float size=MathHelper.SmoothStep(.002f,1,t);
+        Vector2 origin=AxisBotLayout(NetPanel,false).Globe.Center.ToVector2();
+        Rectangle Grow(Rectangle r)=>new((int)MathHelper.Lerp(origin.X,r.X,size),(int)MathHelper.Lerp(origin.Y,r.Y,size),
+            Math.Max(1,(int)(r.Width*size)),Math.Max(1,(int)(r.Height*size)));
+        float alpha=MathHelper.Clamp(t*4,0,1);
+        DrawPaperSceneBackground("mailbox-"+PaperMailboxKinds[_paperMailboxKind],Grow(PortraitHudLayout.Background),alpha);
+        DrawPaperSceneBackground("restaurant-wide",Grow(PortraitHudLayout.MainPanel),alpha);
+        if(t>=1)PortraitHudLayout.DrawSplitter(_ui);
     }
 }

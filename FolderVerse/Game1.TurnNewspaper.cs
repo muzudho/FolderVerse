@@ -13,6 +13,7 @@ public partial class Game1
     private const double PaperIdleSeconds=8;
     private const double PaperReadingStart=9.0;
     private SoundEffect _paperKnock;
+    private static readonly Rectangle PaperEditionHud=new(1460,24,400,48);
     private static readonly Rectangle PaperPrevious=new(690,990,220,52),PaperNext=new(925,990,220,52),PaperDone=new(1415,990,440,52);
     private bool TryBeginTurnNewspaper()
     {
@@ -21,7 +22,8 @@ public partial class Game1
         if(TryStartTurnHandoff())return true;
         _paperReadTurn=_setup.Population.Turn;_paperReadCountry=_setup.PlayerSlot;_paperReturnScreen=_screen;
         _turnPapers=TurnNewspaper.Build(_setup,_setup.PlayerSlot);_turnPaperIndex=0;_paperAge=_paperIdle=0;
-        if(_turnPapers.Length>0){SelectPaperCountry(_turnPapers[0].Country);BeginPaperScenes();}
+        if(_turnPapers.Length>0){SelectPaperCountry(_turnPapers[0].Country);if(!_turnHandoffPaperPrepared)BeginPaperScenes();}
+        _turnHandoffPaperPrepared=false;
         if(_turnPapers.Length==0)return false;
         _screen=Screen.Newspaper;return true;
     }
@@ -65,8 +67,8 @@ public partial class Game1
         var countries=_turnPapers.Select(a=>a.Country).Distinct().ToArray();
         int face=Array.IndexOf(faces,_turnPaperIndex)+1;
 
-        _ui.Box(new(1260,18,600,48),new Color(23,42,48)*.75f);
-        NewsLine($"{TurnNewspaper.DayLabel(_setup.Population.Turn)} / {Array.IndexOf(countries,article.Country)+1} 紙目・全 {countries.Length} 紙 / {face}面",1275,28,570,.36f,Cream);
+        _ui.Box(PaperEditionHud,new Color(23,42,48)*.75f);
+        NewsLine($"{TurnNewspaper.DayLabel(_setup.Population.Turn)} / {Array.IndexOf(countries,article.Country)+1} 紙目・全 {countries.Length} 紙 / {face}面",PaperEditionHud.X+12,PaperEditionHud.Y+10,PaperEditionHud.Width-24,.36f,Cream);
         float t=MathHelper.SmoothStep(0,1,(float)Math.Clamp((_paperAge-(PaperReadingStart-.7))/.7,0,1));
         var sheet=new Rectangle((int)MathHelper.Lerp(1100,700,t),(int)MathHelper.Lerp(500,300,t),(int)MathHelper.Lerp(260,1150,t),(int)MathHelper.Lerp(120,545,t));
         if(t>0){
