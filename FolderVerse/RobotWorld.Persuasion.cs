@@ -11,6 +11,7 @@ public sealed partial class RobotWorld
     public Dictionary<int,int> DomesticPersuasionTurns {get;}=new();
     public List<DomesticPersuasion> PersuadeAtHome(WorldSetup world)
     {
+        using var replay=ReplayLog.Begin(world,"domestic.persuasion");
         RevalidateWorkReservations();
         var events=new List<DomesticPersuasion>();int turn=world.Population.Turn;
         foreach(int ruler in Enumerable.Range(0,world.ActiveCount).OrderBy(r=>r==world.PlayerSlot?0:1).ThenBy(r=>r))

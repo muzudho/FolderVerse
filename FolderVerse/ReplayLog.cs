@@ -99,7 +99,7 @@ public sealed class ReplayLog
         for(int i=0;i<w.Robots.Nodes.Length;i++)Store("node",i,w.Robots.Nodes[i]);
         for(int i=0;i<w.Robots.Retinues.Length;i++)Store("pocket",i,w.Robots.Retinues[i]);
         foreach(var n in w.Nodes.All)Add($"node/{n.Id}",new{n.Id,n.Cell,n.Owner,n.Functional,n.Purpose});
-        for(int i=0;i<w.ActiveCount;i++)Add($"country/{i}",new{owner=i,character=w.Looks[i].BaseId,human=w.IsHumanPlayer(i),powered=w.Relations.Powered[i],superior=w.Relations.Superiors[i],queenCell=w.ConquerorLocations[i]});
+        for(int i=0;i<w.ActiveCount;i++)Add($"country/{i}",new{owner=i,character=w.Looks[i].BaseId,human=w.IsHumanPlayer(i),powered=w.Relations.Powered[i],superior=w.Relations.Superiors[i],queenCell=w.ConquerorLocations[i],queenNode=w.Nodes.Current(i)?.Id});
         Add("world/rules",new{w.RelayLogisticsEnabled,w.Robots.ScrapRulesEnabled,w.Robots.MapleSupplyEnabled});
         for(int i=0;i<w.Robots.Workshops.Length;i++){
             var shop=w.Robots.Workshops[i];

@@ -65,3 +65,31 @@ if(!ReferenceEquals(log,ReplayLog.Start(w,args[0])))throw new Exception("Same wo
 w.Robots.Initialize(w.Nodes.All.Length,w.ActiveCount);
 if(ReplayLog.Start(w,args[0]).FilePath==log.FilePath)throw new Exception("New game appended to old replay");
 Console.WriteLine("PASS: occupancy, robot movement, snapshot references, no-op deduplication, march orders, CPU checkpoints and valid JSONL");
+
+// Home persuasion changes affiliation outside CPU assembly. Keep its cause in the domain log.
+var homeWorld=new WorldSetup{EquipmentMode=RobotEquipmentMode.Materials};
+homeWorld.SetParticipantCounts(1,1);homeWorld.SetWorld(104729);homeWorld.SetCast(457);homeWorld.SetPlacement(790);
+homeWorld.Relations.Reset();homeWorld.Robots.Initialize(homeWorld.Nodes.All.Length,homeWorld.ActiveCount);
+homeWorld.Robots.ConfigureFactories(homeWorld);
+var home=homeWorld.Nodes.All.First(n=>n.Functional);home.Owner=0;
+homeWorld.ConquerorLocations[0]=home.Cell;homeWorld.ConquerorPoints[0]=home.Center;
+homeWorld.Relations.Powered[1]=false;
+homeWorld.Campaign.RobotBattles.Rules=new(){PersuasionPercent=100};
+var foreign=homeWorld.Robots.Create(1,RobotParts.Complete);
+homeWorld.Robots.Nodes[home.Id].Add(foreign);
+var homeLog=ReplayLog.Start(homeWorld,args[0]);
+var persuasion=homeWorld.Robots.PersuadeAtHome(homeWorld);
+if(!persuasion.Any(e=>e.Before.Id==foreign.Id && e.Success && e.After.Owner==0))throw new Exception("Persuasion fixture did not change affiliation");
+var homeRows=File.ReadLines(homeLog.FilePath).Select(line=>JsonDocument.Parse(line)).ToArray();
+var persuasionChange=homeRows.Single(r=>r.RootElement.GetProperty("type").GetString()=="state_change" &&
+    r.RootElement.GetProperty("entity").GetString()==$"robot/node/{home.Id}/{foreign.Id}");
+if(persuasionChange.RootElement.GetProperty("action").GetString()!="domestic.persuasion" ||
+    persuasionChange.RootElement.GetProperty("before").GetProperty("Owner").GetInt32()!=1 ||
+    persuasionChange.RootElement.GetProperty("after").GetProperty("Owner").GetInt32()!=0)throw new Exception("Persuasion cause or affiliation lost");
+var country=homeRows.First(r=>r.RootElement.GetProperty("type").GetString()=="snapshot").RootElement.GetProperty("state").GetProperty("country/0");
+if(country.GetProperty("queenNode").GetInt32()!=home.Id)throw new Exception("Queen's exact domain node lost");
+int homeCount=File.ReadLines(homeLog.FilePath).Count();homeWorld.Robots.PersuadeAtHome(homeWorld);
+if(File.ReadLines(homeLog.FilePath).Count()!=homeCount)throw new Exception("Repeated persuasion emitted duplicate changes");
+homeWorld.Robots.Check();
+if(homeLog.Error!=null)throw new Exception(homeLog.Error);
+Console.WriteLine("PASS: home persuasion cause, exact queen node, affiliation change and repeated-call deduplication");
