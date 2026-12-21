@@ -77,7 +77,7 @@ internal static class ComputerFactoryManagement
 
     internal static double LocationScore(WorldSetup world,int node,Robot product)
         =>LocationScore(world,node,product,Distances(world,node));
-    private static double LocationScore(WorldSetup world,int node,Robot product,Dictionary<int,int> distance)
+    internal static double LocationScore(WorldSetup world,int node,Robot product,Dictionary<int,int> distance)
     {
         var policy=world.RulerComputerPolicy(world.Nodes.All[node].Owner);
         var costs=RobotWorld.RawMaterials.Select(m=>(Material:m,Units:RobotWorld.RawCost(product,m))).Where(x=>x.Units>0).ToArray();

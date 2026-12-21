@@ -9,6 +9,7 @@ internal static class ComputerNodePurposes
         var manual=world.ManualRulers().ToHashSet();
         var robots=world.Robots;
         var battles=world.Campaign.RobotBattles;
+        ComputerFactoryBatches.Plan(world,automaticAll);
         ComputerFactoryManagement.AppointManufacturers(world,automaticAll);
         foreach(var node in world.Nodes.All){
             int id=node.Id,owner=node.Owner;

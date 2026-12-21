@@ -243,3 +243,168 @@ NAS archives/raw-materials/intake-transfer-retarget-2026-11-26-2250（Program/Pr
 2026-12-18 19:45 JST 入荷待ちLine保存の既存試験範囲を照合。NineMaterialIntakeSaveは工場リストに属さないnew RobotWorkshopをLineにしてQueue→Capture/Restore→実入荷を検査するため、孤立したLineを含む待機品の保存自体を扱う。一方、保存復元後に同じLineの待機品が複数ある状態でSetIntakeTargetを実行して一括更新するアサーションはない。AutoSaveStoreは参照同一性辞書でCaptureし、Restoreは先に全オブジェクトを確保してID参照を再使用する設計を確認したが、今回実行PASSは追加していない。次の未確認条件を『同一Lineの２待機品＋別Line１品→保存復元→２品だけ再指定、旧Target/Status残存なし、品ID/原料不変』へ限定。既存18素材保存試験の単純再実行・製品変更・ビルド・実ゲーム/元保存操作なし。
 
 2026-12-18 20:43 JST 共有Lineの保存復元・再指定境界を隔離実行。RobotWorld3地点の合成fixtureに、孤立Line共有の待機２品と別Line１品を作成。Capture/Restore後の共有参照保持、SetIntakeTarget(null)で共有２品だけTarget=null/入荷予約へ更新、別LineのTarget2/容量待機保持、全製品ID不変をPASS。固定DLL SHA B4380630A25A2B54F7625B8D217740C8DEBDA6354387C5492F7EF4E7B9343A89、ビルド警告エラー0。NAS tmp/delete-after-2026-12-19/intake-shared-lineにProgram/Probe.csproj/result。これは保存グラフと再指定APIの局所試験で、実作業員解除・工場移転・原料消費・UIクリック・実入荷完了を今回通した試験ではない。新しい不具合なし。製品ソース・実ゲーム・元保存・公開物非変更。共有Lineの境界は区切り、次は実不具合条件を優先する。
+
+2026-12-18 23:43 JST 新公開版v0.18.0の入荷先変更・作業員解除回帰を１回実行。匿名取得した固定DLL SHA B8FC7C9155E0477E4BCEBA7526C98F41BE6C3BA80CE97DF0278656EDE8472A1Bをtests/IntakeRetargetAfterReleaseへ明示コピーし15項目PASS、ビルド警告エラー0。実製造員解除→レーン消滅→完成待機品保存復元→再指定→再保存、敵国受取先の予測/配送抑止、満杯時の予測除外と「入荷待機：格納枠不足」の保存保持、１枠解放後の予測/実入荷再開、重複防止を確認。NAS tmp/delete-after-2026-12-20/raw-retarget-release-0.18（期限2026-12-20）に結果/ビルド。公開版での回帰であり、レシピ消費・原料採取・UIの実クリック/画素はこの試験の対象外。Status参照経路は既存監査と区別。製品/実ゲーム/元保存/公開物非変更、コミット/プッシュ/公開なし。共有Lineの保存境界は20:43結果を維持し反復せず、次は新しい実操作ログの不具合条件を優先する。
+
+2026-12-19 00:41 JST 入荷予測理由とUIの表示範囲を限定確認。製品差分は人数表示の２行のみで原料/入荷処理の変更なし。Game1.ProductionIntakesの変更先画面は共有Lineの待機品を取得し、件数とpending[0].Status（先頭１品の理由）を表示する。待機なし時だけLine.IntakeFailureへフォールバック。RobotProductionIntakes.Resolveは経路/所有/戦闘不可を先に判定し、その後格納枠不足を判定するため、同時に複数条件を満たしても表示は１理由であり、全阻害原因の列挙ではない。先頭品の理由を全待機品の共通理由と保証しない。現時点で実表示の矛盾や原料消失は再現していないので、承認なく表示/規則を変更しない。23:43公開版15項目と20:43共有Line試験は反復せず、次は実操作で理由が更新されない等の条件が得られた場合に限定する。製品/実ゲーム/元保存/公開物非変更、追加ビルド/コミット/プッシュなし。
+
+2026-12-19 01:47 JST 原材料定期確認：最新のWanted張り紙/人数中央揃えは表示専用の直接依頼差分で、入荷先・作業員・容量予測・原料消費に新しい変更なし。00:41の理由UIの範囲と23:43の公開版15項目を再集計/再実行せず維持する。新しい入荷不具合報告や再現条件なし。具体的な待機理由更新不整合・製造再開失敗が得られた時に限定検証する。別作業差分・稼働ゲーム・元保存・公開物を保護、製品編集/ビルド/進行操作/コミット/プッシュなし。
+
+2026-12-19 02:41 JST 原材料定期確認：最新のウィンドウ保存・開戦カメラ・Wanted差分は原料消費/製造/入荷のロジックを変更していない。現行ReplayLogのintake/<productId>はSource/Targetと製品ID/Owner/Partsを記録するが、待機StatusやLine参照を含まない。従ってリプレイだけで『同じ容量待機理由が何ターン継続したか』『UIが古い理由を表示したか』を復元できるとはしない。実不整合の具体例が得られた場合は、元保存に触れず読み取りコピー/表示fixtureのStatusと突合する。既存15項目/共有Line成功試験は反復せず、新しいレシピ/費用/性能を追加しない。実ゲーム/元保存/公開物/製品非変更、ビルド/コミットなし。帰省休止12/25～1/5維持。
+
+2026-12-19 03:52 JST 原材料定期読取：入荷先選択画面の先頭Status表示と、完成品の入荷待ち一覧は区別する。Game1.ProductionIntakesの一覧は各行のitem.Statusを個別表示し、８件ページング後に該当Lineを選択するため、先頭品だけの理由しか見られないという制限は一覧全体には当てはまらない。SetIntakeTargetは共有Lineに一致する待機品を入荷予約へ更新、以降の配送解決で理由を判定する既存処理。今回実クリック/画素検証を追加したとはしない。関連製品ロジックに新差分なし、既存15項目成功試験を反復せず維持。次は実際の理由更新不整合の具体条件が得られた場合に限定。元保存/実ゲーム/公開物/別作業を保護、製品編集/ビルド/コミット/公開なし。
+
+2026-12-19 04:46 JST 読取境界：関連入荷処理に新差分なし。Statusは配送解決時のCanReceive判定→PlaceIntake判定で更新される保存済み状態であり、UI描画ごとに経路/容量を再判定する値ではない。再指定直後は意図的に『入荷予約』へ戻るため、直前配送の待機理由と現在の容量予測を同時点の情報と混同しない。新しい実不整合は未検出、既存試験を反復せず維持。次はこの更新時点を揃えた具体的な理由表示不整合に限定検証。製品/実ゲーム/元保存/公開物非変更、ビルド/コミット/公開なし。
+
+2026-12-19 05:48 JST 公開版境界：v0.18.0ソース8aa1d7ba→v0.18.1ソース90f2b4e3で入荷処理/入荷UI/Workshop/保存の関連ファイルに差分なし。CPU解析はチャンネル実更新と同worldのturn20統計一致を確認しているが、これを新DLLでの待機理由UI・作業員解除の全回帰合格へ置き換えない。原材料の新不具合条件なし、旧公開版の15項目と共有Line検証結果を版付きで維持。次は具体的な入荷再開失敗/理由更新不整合の条件が得られた際に限定試験。製品/実ゲーム/元保存/公開物非変更、追加ビルド/コミット/公開なし。
+
+2026-12-19 07:43 JST CPU側の新しい保存コピー監査との接続：同world2101449373/v0.18.1/turn28（NAS finished-lane-audit、コピーSHA A2C7C8E67C25F76F7A305087B317EA0D9496F139A4A68E05805384BBA8052ED0）でnode47の２レーンはCycleFinished=true/DoNotRepeat=true、５原料の利用可能量は全て０、今の原料で賄える製造プラン０。これは完成品の『入荷待機』でも『進行中の原料待ち』でもなく、次の単発生産を始める前の不足と分ける。統計manufacturingは未完了レーンのみ、blockedProductionはWaitingの件数なので、両方０でも次に製造可能な原料があることは保証しない。CPUの全完了レーン再開判断の改善と、材料消費/入荷の不具合は混同しない。今回新しい製品編集/ビルド/原本操作はせず、同じコピーを再集計しない。詳細はconvergenceの07:35記録。
+
+2026-12-19 08:56 JST CPU候補の原料保護を読取確認。未公開ComputerFactoryBatchesは全RawCost<=AvailableRawで候補化し、計画時に原料を消費しない。MapleSupply.AvailableRawは在庫から既存の原料発送予約分を差し引くため、単なる総在庫を使う方式ではない。一方、この関数の定義だけでは未解決の取引や他の将来消費全ての保護を保証しない。候補は同地点の未完了製造がある時は再開しないが、取引との処理順/競合は今後のCPU監査条件として残す。CPU候補の21 PASS行と既存工場管理回帰結果は保持し、原材料タスクで競合する製品変更や反復ビルドを行わない。公開保留を維持、実ゲーム/元保存/公開物非変更。
+
+2026-12-19 09:53 JST 原料とCPU単発再開候補の取引競合を読取追跡。ConquestCampaignの内政後判断はraw_transport→node_purpose（候補内の単発選択）→tradeの順。Trade.Cargoは発送予約/廃棄予約の原料荷を除くが、製造予定分を単独ロックする条件はない。ComputerTrade.Valueは未完了・非休止製造のRawRemaining>AvailableRaw時に不足加点する方式で、原料が十分な時に将来消費予定分を必ず供出禁止にするものではない。既存オファーは翌ターン以降、Industry.Pending解除後にPossible/ComputerAcceptsを再確認して返答する。従って計画時点のAvailableRawだけで将来の取引競合まで保護済みとはしない。一方製造tickのRobotWorkshop不足判定もAvailableRawを再利用するため、これだけで二重消費・負在庫の不具合があるとも断定しない。次の隔離条件は『十分な原料の単発再開＋同じ荷の取引成立』から、待機/辞退/供出側の製造再開を追うこと。CPU候補は公開保留を維持、競合する製品編集・反復ビルド・実ゲーム/元保存/公開物操作なし。
+
+2026-12-19 10:46 JST 原料保護の消費時点を読取確認。RobotWorkshopは各tickのNextRawCost（累積予定消費−既消費）をAvailableRawと照合してからSpendMapleし、足りなければそのtickを進めない。従って全レシピ量の計画時判定と、実消費直前の不足待機は異なる。SpendMapleは発送/廃棄予約荷を避けるが、DiscardPlan.Reserveで原料として廃棄予約できるのはScrapだけであり、現行５原料への廃棄予約混入をこの経路から再現したとはしない。廃棄はBeginDeliveryで先に解決される。『予約差分があるから必ず例外』との推測を採用せず、新しい原料不具合は未確認。未公開工場候補と同じソースを変更せず、原料取引成立後の待機/供出側製造再開という次の隔離条件を維持。実ゲーム/元保存/公開物非変更、ビルド/コミット/公開なし。
+
+2026-12-19 11:49 JST 原料在庫消失・復帰の局所検証３項目PASS。公開v0.18.1固定DLL D92DF0EEC06A71627A4F1B8BDE62E566790057A0AE4AAFF16E552D0BA938DBDDと既存turn28コピー（SHA A2C7…5ED0）node82/Plan2を使用し、メモリーだけで原料在庫を外す→不足待機→10tickでProductionAge/RawConsumed不変→保存復元で待機保持→同じ原料を戻して単発完成、DoNotRepeat/全体turn28維持を確認。NAS archives/raw-materials/2026-12-19-stock-withdrawalにProgram/Probe.csproj/resultを永続保全、隔離build0警告0エラー。これは取引後の在庫変動を模した消費境界試験で、実Trade.Book/Answer/原料供出判断やUI操作を通した試験ではない。原料を戻した操作を無償補給のゲーム仕様としない。次は実取引APIを使う供出判断の監査をCPU側と調整し、同成功試験は反復しない。製品/元保存/実ゲーム/公開物非変更、コミット/公開なし、CPU候補公開保留。
+
+2026-12-19 15:53 JST 原料取引と完成待機品の容量保護を読取監査。TradePlan.Answerは翌ターン/Industry.Pending解除後にPossibleを再確認し、双方の供出荷を除き受取荷を加えた仮在庫へFitsを実行する。地点ではReservedReturnsに当該地点宛ProductionIntakes数も加算し、完成待機品の枠を除外しない。容量不足なら両在庫の更新前に不成立を返すが、その時点でOffersからは除去済みなので『容量が空くまで同じオファーを自動保留』ではない。原料供出による製造待機とは別の不成立経路として次の実Trade API試験へ含める。今回はAPI成立/画素/実配送を検証したものではなく、成功済み在庫消失試験を反復しない。CPU未公開候補・実ゲーム・元保存・公開物非変更、ビルド/コミット/公開なし。
+
+2026-12-19 16:55 JST 実Trade.Answer原料交換の隔離試験３PASS行。固定0181/D92DF…38DBDDと既存turn28保存コピーから、合法な原料同士の地点0→101の交換候補を列挙し、前ターン付オファーをメモリーへ置いてPossible/Answer(true)を実行。成立、両荷のID移動、オファー除去、２地点合算のID・素材別Units保存、全体turn28維持を確認。Industry.Pendingは試験内でfalseへ設定し、Book/CPU受諾判断/製造と競合する本番順序/UIは通していない。従って原料供出で次の製造が待つかという主課題の検証完了とはしない。NAS archives/raw-materials/2026-12-19-trade-answerへProgram/Probe/result、buildはtmp/delete-after-2026-12-20/raw-trade-answer。buildはnullable注釈警告１・エラー０であり、０警告とはしない。次は同じ実APIで製造対象原料を供出する条件と容量不足の不成立を検証する。製品/実ゲーム/元保存/公開物非変更、コミット/公開なし。
+
+2026-12-19 17:53 JST 実Trade.Answerの容量不足拒否を局所検証３PASS行。前回と同じ固定0181/turn28コピー・合法な0→101原料交換候補を使い、受取側WarehouseLimitをメモリー内で０に強制した境界fixtureで『不成立 / 格納庫の空き不足』、両地点荷配列不変、オファー除去、turn28不変を確認。これは受取枠不足時の無副作用確認で、合法なUI操作で容量０へ変更できることやProductionIntakesの実予約経路を証明しない。NAS archives/raw-materials/2026-12-19-trade-capacity-rejectへProgram/Probe/result、buildはtmp/delete-after-2026-12-20/raw-trade-capacity、0警告0エラー。製造対象原料供出と待機の実接続は未完了として残す。製品/元保存/実ゲーム/公開物非変更、コミット/公開なし。
+
+2026-12-19 18:53 JST 製造原料供出の実取引fixture探索は前提不成立。既存turn28/node82/Plan2で、供出するとレシピ不足になる荷と、合法な隣接他国の異種原料荷を列挙したが候補０で停止。取引/製造tickは未実行であり、待機・再開PASSとはしない。初回AvailableRawの外部参照はビルドエラー、内部関数を反射呼出に修正後build0警告0エラー、実行時の前提確認で停止。NAS archives/raw-materials/2026-12-19-trade-productionへソースとblocked-fixture.txt、buildはtmp/delete-after-2026-12-20/raw-trade-production。次は他地点または異なる保存で合法な競合荷を探索し、条件を満たさない原料を無理に追加しない。製品/元保存/実ゲーム/公開物非変更、コミット/公開なし。
+
+2026-12-19 19:54 JST 実取引→製造待機→逆取引→再開の接続を確認。turn28コピーで有限完了レーンのプラン/原料/合法な隣接交換を読取探索し、node22/owner24/lane0/Plan0の必要８に対し在庫40を占める荷569、相手15の異種荷574等を発見（探索は候補５件で打切り、全世界件数ではない）。固定0181/D92DF…38DBDDで22→15の実Answerを成立させると原料不足待機になり、10tickでProductionAge不変。同じ２荷の逆Answerを成立させて単発完成・DoNotRepeat/turn28維持の２PASS。無償で荷を追加せず実交換を使った。一方、前ターン付オファーの直接登録とPending=false設定を使う隔離試験で、Book/CPU受諾方針/通常の全体ターン順序/UIは未検証。NAS archives/raw-materials/2026-12-19-trade-production-search と -node22にソース/結果、各tmp/delete-after-2026-12-20/raw-trade-production-*にbuild。探索初回は内部API外部参照等３ビルドエラー、修正後の両buildは０警告０エラー。製品/実ゲーム/元保存/公開物変更、コミット/公開なし。次はCPUがこの供出を選ぶ価値判断と取引後の補給方針を別評価する。
+
+2026-12-19 20:46 JST 製造原料交換のCPU評価と実Book境界を追加確認。固定0181/D92DF…38DBDD、同turn28/world2101449373/cast2121383062/placement116439389・Materialsのnode22/lane0/Plan0。PP荷569/40を供出してMaple荷574/48を受け取る前回の交換は、自国評価40→48で差+8だが、相手評価は受取40＜供出48でComputerAccepts=falseだった。従って前回のAnswer(true)による製造待機は、CPUが自然に受け入れる取引の実例ではないと限定する。現Valueの原料不足加点は交換前のAvailableRawとの比較で、このPPは必要8/在庫40なので供出前には不足加点なし。供出後在庫０の損失評価まで含むとはしないが、この１例でCPUの実害発生や趣向違反も断定しない。
+
+同fixtureでOffers直接挿入の代わりに実BookComputerを呼び、当日turn28付き予約を作成。同日のAnswerは返事待ちで予約・両荷の在庫を保持し、全体turnも28のままという１PASS。BookComputerは呼出可能性の境界であり、通常ComputerTrade.Planによる提案選択や翌日の自然受諾を通した試験ではない。Pending=falseとSelectPlan(0)は隔離fixture設定として維持。NAS archives/raw-materials/2026-12-19-trade-production-valueにProgram/Probe/result/元保存・DLLのSHA manifest、buildはtmp/delete-after-2026-12-20/raw-trade-value、０警告０エラー。製品/実ゲーム/元保存/公開物変更・コミット/公開なし。次は自然受諾条件を満たす交換で供出後の製造不足が残るか、相手の不足/趣向/補給と併せて別条件を探す。
+
+2026-12-19 21:44 JST CPU受諾条件を満たす製造原料供出候補を追加探索。同じ固定0181/D92DF…38DBDDとturn28コピーで、完了済み単発レーンの再開を仮定した資材充足プラン87件を走査。必要原料を供出すると不足する合法な原料交換をプラン別に140通り評価し（同一荷の重複を含み得る）、自国のValue差が正でない82通り、相手ComputerAcceptsが偽の58通りで全て除外。上限５件で打ち切らず候補０で終了した。PlanAt/Preview/RawCostを読むだけでSelectPlan/Book/Answerは実行せず、容量や翌日までの変化は未評価。
+
+この保存・仮再開条件では、前回の強制受諾で作った製造待機を自然なCPU取引へ結び付ける候補は見つからない。全世界/他ターンで供出後不足が起きない保証や、取引AIが最適という結論にはしない。NAS archives/raw-materials/2026-12-19-trade-acceptance-searchへProgram/Probe/result/manifest、buildはtmp/delete-after-2026-12-20/raw-trade-acceptance-search、０警告０エラー。製品/実ゲーム/元保存/公開物非変更、コミット/公開なし。次は別保存の実製造中レーンか実取引成立ログを起点とし、同turn28の同探索は反復しない。
+
+2026-12-19 22:48 JST 別保存の実製造状態を読み取り確認。Channel専用profileのautosaveをNASへコピーし、稼働中と一致する0182/CC3E00E13A58AEF3722CD8763AFC2659D87FB79318F2F31C898DF82F10D1CAF3で読込。world2101449373/cast2121383062/placement116439389・turn97/Domestic、Industry.Pending=false、Materials/Relay/MapleSupply/Scrap有効。49レーン全てがDoNotRepeatかつCycleFinishedで、現在の未完了製造レーン０、原料を含む取引オファー０、ProductionIntakes０だった。従ってこの瞬間に実製造中レーンと実原料取引を対応させる前提はなく、材料不足による稼働待ちの実例とはしない。過去の全期間に待機がなかったとも断定しない。
+
+Plan選択・Pending・在庫・オファーを変えず、製造tick/ターン進行０でRobotWorld.Check成功。コピーSHA332C286AF4B8AD2EA80935DDE7E21C76A2567B35511D40BFBFBD9F0A719068BBは読取後も不変。NAS archives/raw-materials/2026-12-19-live-production-2245にコピー/Program/Probe/source/result/manifest、buildはtmp/delete-after-2026-12-20/raw-live-production-2245、０警告０エラー。製品/元保存/実ゲーム/公開物変更・コミット/公開なし。次は実稼働中レーンか実取引が新たに出た保存/ログを使い、この完了済み97状態を同じ指標で反復しない。有限製造再開のCPU候補は別タスクで公開保留のまま。
+
+2026-12-19 23:45 JST 原料・通常進行の消費収支を追加監査。CPUタスクの97→107対照の保存済みスナップショットを再利用し、原料観測を独立検算した。固定公開0183/1197AF…127BFE対私用候補36877CDE…22CC14、world/cast/placement2101449373/2121383062/116439389、入力コピー332C286A…9068BB。基準node22のPPは40のまま、候補は産業98で40→24、99で24→8、101で8→0。現行RawCostはPP部位１つ８なので、Plan10の胴脚２部位×８を２回とPlan0の１部位８に一致。観測された全境界で占有数は容量６以下、原料増加/負値なしという診断PASS。全地点の物量保存、処理途中の容量安全性、取引による消費ではないことまでこの系列だけから証明したとはしない。
+
+消費は既存の通常製造APIを通した候補のコピー実験で、実観戦中の自然な製造再開・取引成立例ではない。２回目のPlan10は先行組立完了前の再選択なので、需要重複の監査をCPU側へ残し、原料消費量が増えたこと自体を改善と評価しない。NAS archives/raw-materials/2026-12-19-normal-flow-consumption-auditへ再実行可能Audit.ps1/result/manifestを保存。追加ビルド/ターン進行０、元ログを読取のみ、製品/元保存/実ゲーム/公開物非変更、コミット/公開なし。次は製造予約・仕掛品・入荷待ちが残る段階で再開判断が二重需要を数えるかを確認する。
+
+2026-12-20 00:46 JST 原料タスク・公開0183で作業員解除後の入荷先変更を限定回帰。既存IntakeRetargetAfterReleaseを公開固定DLL1197AF0819944EA4F6F7F2BC370D45A31B75536F14820168FC80297B0A127BFEへ直接参照して隔離実行し、検証binのDLLハッシュも保存。Materials/world104729/cast1/territory2/fortune3・２CPU25/25の診断条件で、工員解除・レーン消滅後の完成品保持、２回の保存復元と宛先変更、敵宛先で予測除外/入荷待機、満杯時の予測除外/格納枠不足Status保存、空き回復後の予測/実入荷・重複防止の15PASS行。build０警告０エラー。完成品を直接入荷予約へ置く人工fixtureで、実採取/材料消費や通常CPUの自然提案ではない。
+
+Game1.ProductionIntakesはitem.Status/選択中pending[0].Statusを表示する現コードを読取確認したが、今回の画素目視確認はしていない。NAS archives/raw-materials/2026-12-20-v0183-intake-retargetへソース/result/dll-hash/manifest、buildはtmp/delete-after-2026-12-21/v0183-intake-retarget。製品/元保存/実ゲーム/公開物非変更、コミット/公開なし。新しい分岐変更や失敗がなければ同じ0183試験は反復しない。CPU予測候補の保護検証は別タスクで継続する。
+
+2026-12-20 01:42 JST 原料タスク・私用予測候補の入荷キャッシュ妥当性を限定確認。固定55524A36A7A48BB9588EC941453D6DE85A35792C0F3D5DB0F7220972A470208CへIntakeForecastValidityを直接参照。工員解除/保存復元/宛先変更後、受取地点・順逆経路の戦闘で予測除外、戦闘終了だけで再計算と一度の実入荷、所有国・上下同盟の変更/解除だけでキャッシュが更新され、予測では完成品を消費しない25PASS行。明示Invalidateや配送Status更新を挟まないキャッシュ境界を含む。build０警告０エラー、終了０、検証binのDLLハッシュ保存。原材料レシピ/消費・CPUが必ず正しい製造プランを選ぶこと・画素/クリックは対象外。
+
+NAS archives/raw-materials/2026-12-20-projected-intake-validityへソース/result/dll-hash/manifest、buildはtmp/delete-after-2026-12-21/projected-intake-validity。実行素材参照は公開0183、実ゲーム/元保存/製品差分/公開物非変更、コミット/公開なし。CPU候補の需要照合に使う予測APIの前提を確認したが、国全体の戦略改善や公開承認へ読み替えない。同DLL同fixtureは新しい欠落がなければ反復しない。
+
+2026-12-20 06:51 JST 原料・完了工員の出撃準備と在庫境界を限定確認。CPU側の同137コピーを固定私用1D4BAB7F7FC2EF02A18C4A49BD93D046859A9E3FA7550566793F801E1154D2FBで読み、47の94/95、11の28/1066、22の49/1027へ実PrepareSortieReservationを実施。完了製造レーンは47が２→０、11/22が１→０となる一方、全地点の原料MaplePackages recordとTotalCapacityはJSON完全一致、ProductionIntakesも一致、他地点のレーン数も不変、Check成功。ターン137のまま、製造tickや原料消費なし。build０警告０エラー・終了０。
+元fixtureにない未完成仕掛品や入荷待ちの保護をこの試験で保証せず、既存の入荷先変更/解除回帰とは分離する。原料が失われないことと、工員を外して製造機会を失う戦略的代償は別問題。NAS archives/raw-materials/2026-12-20-sortie-release-stockにProgram/Probe/result、buildはtmp/delete-after-2026-12-21/sortie-release-stock。元保存/実ゲーム/製品ソース/公開物非変更、コミット/公開なし。次はCPU候補が未完了・入荷待ちを選ばない負例を追加する際に、資材と完成品の保持も併せて監査する。
+
+2026-12-20 07:48 JST 原料・動員枝の国別原料増は地点所有移管と確認。固定私用1D4BAB7F7FC2EF02A18C4A49BD93D046859A9E3FA7550566793F801E1154D2FBで保存済み139軍事後の対照/介入を地点別照合し、全地点MaplePackages recordの差は０。地点15はpackage574/Maple48のままOwner28→24、44は617/Maple48と977/Maple16のままOwner10→5。したがって前回の国24＋48、国５＋64は全て地点所有移管で説明でき、追加採取や製造効率改善ではない。世界原料総量もMaple1338、他Material1～4が998/828/906/768で一致。両枝共通に起きた消費/採取まで無かったという意味ではない。
+追加ターン０、build０警告０エラー・終了０。NAS archives/raw-materials/2026-12-20-captured-stock139へProgram/Probe/result、buildはtmp/delete-after-2026-12-21/captured-stock139。元保存/実ゲーム/製品/公開物非変更、コミット/公開なし。次は原料の所有量と製造再開/補給へ実利用できた量を別に追い、奪取在庫だけを生産改善へ数えない。
+
+2026-12-20 08:48 JST 原料・入荷待機理由と宛先変更UIの接続を読取監査。SetIntakeTargetは同Line参照のProductionIntake.Targetを更新しStatusを『入荷予約』へ戻す。Resolveは経路/所有国/戦闘を先に判定して『入荷待機：経路・所有国・戦闘状況』、その次に実格納不能なら『入荷待機：格納枠不足』を設定する。UIの完成品一覧は各item.Status、選択中詳細はpending[0].Statusを表示し、工員解除でLineが工場から外れていても待機品のLine参照で宛先選択へ戻れる。予測除外直後にStatusまで自動更新する仕様ではなく、Statusは最後の配送判定か宛先予約時点の値であることを区別する。
+現在のコード接続に食い違いの再現はなく、既存IntakeRetargetAfterRelease/ForecastValidityの成功試験を反復しない。画素・クリック実操作を新たに合格としたわけではない。製品変更/追加ビルド/ターン進行/実ゲーム・元保存・公開物変更/コミット/公開なし。次は最新状態と表示理由が食い違う具体例が出たとき、その判定時点と配送フェーズを揃えて再現する。
+
+### 2026-12-20 16:46 JST 重要訂正：fresh60比較の復元初期化不足（解析ハーネス、製品不具合ではない）
+- 原料タスクでfresh60の６保存を公開0187/30A749D8により読み取り監査。ProductionIntakeEnabled=trueだが復元後IntakeAdjacent/IntakeAllowedは全てnull。新規比較ハーネスはAutoSaveStore.Read後のRobots.ConfigureFactories(world)を省略していた。アプリ実ロードGame1.AutoSave.csはこれを呼ぶ。完成前のレーンはseed0両枝node40、104729両枝10/11レーンで『同地点・隣接地点ではありません』というIntakeFailureを保持。未完了を原料不足と数えてはいけない。
+- このため16:20の44征服対60未決着、および16:30の注文分岐は『初期化不足の隔離軌跡』に訂正し、通常プレイの改善/悪化・収束評価の根拠から外す。対照にも同じ欠落があるだけでは通常条件の妥当性を満たさない。原料/容量の最終値は当該不正規軌跡の観測であり、正常な採取製造の収支証明ではない。候補未採用を維持する。
+- NAS archives/raw-materials/2026-12-20-fresh60-stockにハーネス/result/build（０警告０エラー・終了０）、元６保存hash不変・Check通過。archives/convergence/2026-12-20-queen-memory0187-fresh60/VALIDITY-CORRECTION.txtにも訂正を付け、原出力は削除しない。実ゲーム/元保存/製品/公開物非変更、追加ターン０、commit/公開なし。
+- 次は自然173→183ハーネスも同じ初期化欠落がないか監査し、正常ロードと同じConfigureFactories＋delegate接続assertを入れた別archiveで必要な比較のみやり直す。旧ログを上書きせず、400上限は従来どおり。これは研究検証の修正で、ユーザーの稼働ゲームの製造故障を発見した報告ではない。
+
+### 2026-12-20 16:49 JST 工場初期化を修正した新規２SEED比較（旧結果と分離）
+- natural173→183のProgramもRead後ConfigureFactories欠落と確認し、同archiveへVALIDITY-CORRECTION.txtを付けた。５回対１回という旧自然比較はその不正規条件の記録に限定し、通常生産/収束根拠から外す。軍事結果fixtureの９条件×２DLLは別試験として維持する。
+- 新archive archives/convergence/2026-12-20-queen-memory0187-configured60を作成。同じfresh60の未進行initial.fvsを再利用し、復元後Robots.ConfigureFactories(world)、IntakeAdjacent/IntakeAllowed非null・ProductionIntakeEnabledをassertしてから通常phase APIを進めた。公開30A749D8対単独候補4A218135、９素材20CPU25/25、seed/cast/rights/fortune/趣向/初期在庫は16:20と同じ。旧結果を上書きせず初期hash不変。
+- seed0対照は53で征服成功(ruler15/22地域)、候補は60未決着・収束未判定(ruler18/13地域)。functional最終48対48。seed104729は両方60未決着・収束未判定、首位は対照9/22地域・候補17/24地域、functional158対159。この２例から候補の一貫した速度改善を確認できず、製品採用保留。候補未決着を非収束・失敗と断定しない。53と60の最終状態を同時点の物量比較としない。
+- 両build０警告０エラー、４試行終了０・Check/入力hash不変、各60または征服で停止。NAS同archiveへProgram/Probe/result/final/comparison/console/build、binはtmp/delete-after-2026-12-21/queen-memory0187-configured60。既存初期worldの原料flags/容量/倉庫管理人と趣向metadataはfresh60/initial.jsonを参照。原料消費の全収支や実観戦UIを今回保証するものではない。
+- 実ゲーム/元保存/製品差分/公開物非変更、commit/公開なし。次はconfigured60のseed0で最初に抑止した出撃と代替行動を調べ、短期間記憶等の候補を作る前に利益・不利益の具体例を確認する。累計400上限を維持し、終了した旧不正規軌跡を続行しない。
+
+2026-12-20 17:47 JST 原料・正常初期化比較の終点待機状態を独立確認。公開0187/30A749D8参照の読取ハーネスでconfigured60の４finalコピーを検査。seed0対照53/候補60、seed104729両60で、ProductionIntakesは全て０、未完了レーン０、旧『同地点・隣接地点ではありません』IntakeFailure０、容量超過地点０。レーン総数は17/16/60/60。以前の復元初期化欠落で生じた終点の異常待機は、この修正済み系列では残っていない。全レーン完了を繰返し製造や供給効率の良さと扱わず、有限単発製造が終わった状態として区別する。
+保存から読み直した時点のdelegateは非直列化によりnullになるのが正常で、当監査はターンを進めず保存された結果だけを検査した。進行ハーネスはConfigureFactories＋接続assert済み。途中で材料/容量待ちが一切なかった保証や、公開版/候補の原料効率の優劣ではない。seed0の53と60は同時点比較にも使わない。
+NAS archives/raw-materials/2026-12-20-configured60-stockへProgram/Probe/build/resultと４入力SHAを保全、tmp/delete-after-2026-12-21/configured60-stockへbin。０警告０エラー・終了０・Check/各入力hash不変、追加ターン０。製品/実ゲーム/元保存/公開物非変更、commit/公開なし。次は自然進行の途中で実際に待機した具体レーンを記録する場合のみ、その原料充足と格納予測を判定時点を揃えて照合する。
+
+2026-12-20 18:50 JST 原料・自然観戦171～184の記録済み区間を監査。公開0187のReplay061410-19c69c5a/seq1～322に含まれる219snapshotを対象に、productionのCycleFinished/Manufacturing、intake数、raw/*のUnitsを集計。各snapshotで未完了製造０・入荷待ち０、保存された格納庫/ポケット原料総量は全て4858で一定。これは新規製造再開や材料待ちを今回の区間に見つけた結果ではなく、有限製造完了後の観測。瞬間的な消費と採取の相殺や未記録状態まで否定しない。
+NAS archives/raw-materials/2026-12-20-live0187-production-through322/snapshots.jsonへ各sequence/turn/reason付き集計、原Replayはconvergence/2026-12-20-live0187-replay-through322を参照。新規ゲーム進行/build０、元ログ/実ゲーム/元保存/製品/公開物非変更、commit/公開なし。次はReplay323以後に製造・入荷・原料差が実際に出た場合か、有限製造再開候補の正常初期化比較で具体的レーンを追う。この219snapshotの同集計は反復しない。
+
+2026-12-20 19:41 JST 新規Replay323～430の71snapshotを原料監査（既存219状態は再集計せず）。42レーン全完了、入荷待ち０、格納中原料4858一定、freeSlots負値０。新しい材料/容量待ちの再現条件なし。NAS archives/raw-materials/2026-12-20-live0187-production323-430/snapshots.jsonにseq/turn付き結果、原本はconvergence/live0187-replay-after322。判定間の未記録変化や原料効率を保証しない。追加build/ターン/製品/実ゲーム/元保存/公開物変更/commit/公開なし。次は431以後の新規差分か正常復元の製造再開候補を起点にする。
+
+2026-12-20 20:41 JST 原料・施設移転13→10コピーの前後を独立検算。公開0187/30A749D8で173元コピー74FBDDECと介入後7EB649C5を読み、全地点＋ポケットの原料packageをID順に並べたrecordが完全一致。元source13の原料荷は０なので、原料を実際に移送できた試験ではなく『空の移転元によって世界原料が変わらない』検証。target10の既存package972/Maple16も保持。capacityはsource8＋target14→22、target占有15、入荷待ち０→０、Check/両入力hash不変、turn173固定。
+NAS archives/raw-materials/2026-12-20-transfer173-stockにProgram/Probe/build/result、tmp/delete-after-2026-12-21/transfer173-stockへbin。０警告０エラー・終了０。資源埋蔵量/採取レーン移転や原料ありの一般保証は含めない。次はCPUの自然継続比較でこの集約が配送や生産へ使われたか追い、容量増加だけを効率改善と扱わない。実ゲーム/元保存/製品/公開物非変更、commit/公開なし。
+
+2026-12-20 21:48 JST 原料/容量・実長距離便100の合流前後を確認。保全Replayの191/192 snapshotからnode8/9の格納数と製造・予約を抽出。delivery.resolve.afterの191はsource8占有7/8・空き１、target9占有3/11・空き８。192はsource6/8・空き２、target3/11・空き８。胴1164が頭1178へ合流したため受取荷数を増やさずsourceを１枠空けたという観測で、原料を新造/消費した改善ではない。受取が満杯だった事例でもない。
+NAS archives/raw-materials/2026-12-20-delivery100-capacity/snapshots.jsonへseq/turn/reason付き記録。製造再開や前線投入へ使われた成果は未確認、有限レーン完了という別条件を維持。追加build/ターン/製品/実ゲーム/元保存/公開物変更/commit/公開なし。次は空き枠が実製造/配送停止を解いた具体例が新規記録に出た場合に追う。
+
+### 2026-12-20 22:44 JST 新規世界10時点の未完了レーンを原料・容量から分類
+- CPU保存コピー(seed104729/cast456/placement789、累計10、input AE219172、公開0187 DLL30A749D8)を正常ConfigureFactoriesで復元。CycleFinished=falseの３レーンはnode64/index0・111/index1・175/index0だが、すべてManufacturing=false、WaitingForMaple=false、Waiting=false、ProductionAge/WaitingProductionTurns=0。したがって前記『未完了３』を稼働製造３や材料待ち３と読んではならず、製造再開の正例でもない。
+- 格納占有は64が4/7、111が16/16、175が6/9。node111は満杯だが、この３レーンは製造を実行中でないため、この終点だけで『満杯が製造を止めた』とは結論しない。原料packageをID/Material/Units付きで保存し、原料ありと実製造継続を区別する。採取/別用途の進捗はこのprobeでは未記録。
+- NAS archives/raw-materials/2026-12-20-fresh10-unfinishedにProgram/Probe/build/result、tmp/delete-after-2026-12-21/fresh10-unfinishedへbin。０警告０エラー・終了０・Check/入力hash不変、追加ターン０。次はより早い区間でManufacturing=trueを含む実製造の停止/再開を追う。現行定期タスク間で競合する製品変更なし、実ゲーム/元保存/公開物非変更、commit/公開なし。
+
+2026-12-20 23:47 JST 原料・新規同条件の序盤３ターンを限定再現し、製造中フラグと待機を分離。seed104729/cast456/placement789、Materials20CPU・25/25、公開0187 DLL30A749D8、正常ConfigureFactories/Check/入力hash不変。Manufacturing=trueかつCycleFinished=falseはturn1/2/3で83/30/18、そのうち格納Count>=TotalCapacityの地点に属するレーン27/19/9。WaitingForMaple=trueは38/17/7。原料待ちと満杯は重なり得るので加算して停止件数にしない。Manufacturingフラグだけで実進捗・実生産を保証せず、満杯所在だけで容量が製造停止原因と断定しない。
+NAS archives/raw-materials/2026-12-20-fresh-production3へProgram/Probe/build/resultとturn1～3.fvsを保存、tmp/delete-after-2026-12-21/fresh-production3へbin。０警告０エラー・終了０、累計３未決着で停止。次は保存した具体レーンで原料充足後の実進捗/完成/格納を追い、全体集計の反復を避ける。工場バッチ/NoWill候補なし、製品/実ゲーム/元保存/公開物非変更、commit/公開なし。
+
+2026-12-21 00:43 JST 原料待ち解消の具体レーン候補を抽出。公開0187 DLL30A749D8・seed104729/cast456/placement789のturn1～3コピーを正常ConfigureFactoriesで読取り、工員ID/プラン/進捗/待機/容量を全127→101→89レーン分記録。turn1原料待ちからturn2非待機となる同工員（基本レーンは同node/index）10候補を抽出。例node1/worker4、node53/worker106は同じ製造プラン・同じOwnerでCycleFinished false→true、ProductionAge0→0。原料待ちの件数減少がすべて予約解除ではない可能性を個別監査できる。
+ただしCycleFinishedだけで完成品の実入荷・消費・前線投入を証明せず、10候補全体の成功率にはしない。次はnode1/worker4の実完成品/原料消費と配送を同期間で照合する。NAS archives/raw-materials/2026-12-21-production-lane-trace3へProgram/Probe/build/result/raw-wait-cleared、tmp/delete-after-2026-12-22/production-lane-trace3へbin。０警告０エラー・終了０・Check/３入力hash不変、追加ターン０。製品/実ゲーム/元保存/公開物非変更、commit/公開なし。
+
+2026-12-21 01:49 JST node1/worker4の原料待ち解消をCompletedBatchesで追加照合。turn1は原料待ち/未完了/Batches0、turn2は同Owner・同工員・同プランで非待機/完了/Batches1、turn3も1。公開0187の完了処理ではQueueProductionまたは格納受理後にだけBatchesを増やすため、単に待機フラグが消えた以上に１バッチ製造受理の根拠が得られた。ただし完成品の実ID・最終入荷・前線投入や原料収支全体は未照合。turn2占有4/7、turn3は8/9で、占有差を生産個数へ置換しない。
+NAS archives/raw-materials/2026-12-21-worker4-batchesへProgram/Probe/build/result/worker4、tmp/delete-after-2026-12-22/worker4-batchesへbin。seed104729/cast456/placement789、公開0187 DLL30A749D8・正常ConfigureFactories、０警告０エラー・終了０・Check/３入力hash不変、追加ターン０。次は完成品IDと入荷/配送の経路を具体的に確認する。製品/実ゲーム/元保存/公開物非変更、commit/公開なし。
+
+2026-12-21 02:50 JST 工員4の待機解消をturn1コピーから１ターンだけReplay付きで限定再現。正常ConfigureFactories・公開0187 DLL30A749D8、seed104729/cast456/placement789。industry.advanceのseq577でsource1/Owner15/頭胴の完成品intake1312追加、seq590でproduction1/0 worker4のCycleFinished false→true。完成品が入荷待ちへ出た具体IDを確認し、格納済みとは区別できた。次は1312の次配送で実入荷/待機先を追う。
+NAS archives/raw-materials/2026-12-21-worker4-turn1to2へProgram/Probe/build、traceにReplay/worker4-events/result/final。tmp/delete-after-2026-12-22/worker4-turn1to2へbin。０警告０エラー・終了０・Check/入力hash不変、累計２で停止。既存試行の１区間再現で独立試行として増やさず、実ゲーム/元保存/製品/公開物非変更、commit/公開なし。原料消費全量・前線投入の保証は未追加。
+
+2026-12-21 03:48 JST 原料待ちから完成した1312の実格納まで確認。seed104729/cast456/placement789、公開0187 DLL30A749D8・正常ConfigureFactoriesの既存turn2/3保存を読取。turn2はsource1/Targetnull・Status入荷予約のintake1312で地点/ポケット在庫になし。turn3はnode1の頭胴1312として存在し、intakeから消え、素材/Origin/汚損/Parts等の製品recordを保持。これで工員4の待機→１バッチ受理→翌配送後実格納の個別経路がつながった。
+頭胴のためCanFight=falseのまま。完成体への交換/FRR実績や前線投入とは扱わず、未組立品を無駄と断定しない。NAS archives/raw-materials/2026-12-21-product1312-locationへProgram/Probe/build/result、tmp/delete-after-2026-12-22/product1312-locationへbin。０警告０エラー・終了０・Check/両入力hash不変、追加ターン０。原料消費収支の全量は未照合。製品/実ゲーム/元保存/公開物非変更、commit/公開なし。次は必要なら1312の組立/輸送か、このレーンへの原料供給元を追う。
+
+2026-12-21 04:49 JST 工員4の既存Replayでnode1の原料イベントを追加照合。turn1 delivery.resolve seq203でSilicone８単位のpackage1208が入荷し、turn2 industry.advance seq645/646でPP８単位の1200とSilicone８単位の1208が消費された。同区間の完成品1312は紙頭/シリコン胴であり、原料入荷→製造処理の時系列を確認できた。ただしnode1の他レーンを含む地点単位の消費であり、16単位全量を工員4/1312だけへ帰属させない。全世界の原料収支や前線投入の証明にはしない。
+NAS archives/raw-materials/2026-12-21-worker4-turn1to2/trace/node1-raw-events.jsonへ抽出結果を保存。既存Replay読取のみで追加build/ターン０、製品/実ゲーム/元保存/公開物非変更、commit/公開なし。次は同地点の他レーンと消費内訳を対応させるか、入荷package1208の配送元を追い、同じ全体集計を反復しない。
+
+2026-12-21 05:49 JST node1へ入荷した原料1208の配送元を既存Replayで確定。turn1 delivery.resolve seq202はnode0のSilicone８単位1208削除、203はnode1へ同payload追加、244はOwner15/Source0/Target1/Computer=trueのraw_order解除。turn2 industry.advance646でnode1から同荷が消費される。前回の入荷→製造消費に、CPU原料便0→1の具体的な接続を追加した。
+NAS archives/raw-materials/2026-12-21-worker4-turn1to2/trace/package1208-events.jsonlに４イベント保存。工員4だけへの消費全量帰属・完成体化・FRR/前線成果は引き続き未証明。既存ログ読取のみ、追加build/ターン０・製品/実ゲーム/元保存/公開物変更/commit/公開なし。次は他レーンを含む消費内訳か製品1312の後続用途を必要な範囲で確認する。
+
+2026-12-21 06:50 JST 原料消費帰属を既存レーン記録と現行RawCostで限定照合。node1の記録されたProductionLinesはturn1～3とも工員4の１レーンで、プランは紙頭/シリコン胴の頭胴。RawMaterials.RawCostはシリコン部位８単位・紙部位の追加４原料コスト０なので、当該製品の追加原料要求はSilicone８で、PP８をこの製品のレシピへ含める根拠はない。seq646のシリコン８消費と整合する一方、PP1200の消費は別処理の確認が必要。
+NAS archives/raw-materials/2026-12-21-production-lane-trace3/node1-lanes.jsonへ既存３時点の地点別抽出を保存。工員レーンの一覧だけで基礎レーン/別処理の不存在を証明せず、PPの原因は未解決のまま残す。追加build/ターン０・製品/実ゲーム/元保存/公開物変更/commit/公開なし。次は基礎レーンとindustry処理のPP消費箇所を確認し、紙頭シリコン胴にPPを誤帰属させない。
+
+2026-12-21 07:50 JST PP1200消費の前後を既存Replayのproduction/1/*で照合。該当変更はindustry.advance590の工員4レーン１件のみで、Product頭胴・SelectedPlan0・未完了→完了。Replayのproduction差分には素材別CurrentProductionPlan・RawConsumed・ActiveWorkpieceが記録されていないため、終点プランとこのイベントだけではPP消費の内部経路を決定できない。基礎レーンが別にあったと断定する根拠も得られなかった。
+NAS archives/raw-materials/2026-12-21-worker4-turn1to2/trace/node1-production-events.jsonlへ抽出保存。次は保存コピーのワークピース/消費済み原料とCompleteSingleProduction→AdvanceWorkpieceを同時に観測する限定診断が必要で、原料不正消費の再現確定とは扱わない。既存ログ読取のみ・追加build/進行０・製品/実ゲーム/元保存/公開物変更/commit/公開なし。
+
+2026-12-21 08:51 JST PP消費の候補を保存コピーの内部状態で限定除外。turn1/2のnode1工員4レーンは_activeWorkpiece=null、RawConsumedは全６区分０。turn1から保持された仕掛品や消費済みPPを引き継いでいたという説明は、この２終点では支持されない。turn2の０は完了時リセットとも整合するため、消費なしを意味しない。プランは引き続き紙頭/シリコン胴で、製造処理途中の観測が必要。
+NAS archives/raw-materials/2026-12-21-worker4-workpieceへProgram/Probe/result、tmp/delete-after-2026-12-22/worker4-workpieceへbin。公開0187 DLL30A749D8・正常ConfigureFactories、build０警告０エラー・終了０・Check/両入力SHA不変、追加進行０。PP不正消費確定とは扱わず、次は同一１ターン再現のindustry直前/後の全レーンと原料包移動をまとめて確認する。製品/実ゲーム/元保存/公開物変更/commit/公開なし。
+
+2026-12-21 09:50 JST 原料追跡の観測範囲を補正。IndustryCycle.Advanceは製造tickだけでなく最終tick後のTrade.ResolveComputerRepliesも同じindustry.advanceスコープに含む。したがってraw package削除イベントだけを即座に『製造消費』と確定するのは不十分で、前記PP1200の『消費』表現は地点在庫からの消失観測へ読み直す。今回1200は他entityへの同ID追加なしだったが、取引/合算/包装変更の除外までは未完了。Silicone８もレシピと整合するが、削除イベント単独の因果保証とはしない。
+NAS worker4-turn1to2/trace/industry-pp-events.jsonlへ同スコープのPPイベントを保存。SpendMaple自体は指定material一致の非出荷包だけを減算する処理で、別素材を無条件に減らす分岐は見当たらない。次は１ターンコピーでindustry前/各tick後/取引後を分けて観測し、製造消費と移動を区別する。製品変更なし、追加build/進行０・実ゲーム/元保存/公開物変更/commit/公開なし。
+
+2026-12-21 10:54 JST 重要な解析表記訂正：RobotMaterialの0はPolypropylene（PP）、Paperは1。これまで工員4/製品1312の数値HeadMaterial=0を『紙頭』と読んだ記述は誤りで、正しくはPP頭/シリコン胴。RawCostは各部位８なのでPP８＋Silicone８の消費はプラン通りで、別レーン/不正消費の疑いをこの例から導く根拠は解消した。隊長596等の文字列Paper記録とは別件。古い『紙頭/シリコン胴』『PPは別処理』の結論より本訂正を優先する。
+同１ターンを産業tickごとに観測するとResult26、tick1～8で1200/1208が各１単位ずつ減り８で両方消失、取引精算前（Pending=true）に消費完了。製造消費と取引を切り分けられた。NAS archives/raw-materials/2026-12-21-worker4-industry-ticksへProgram/Probe/trace/result/final-comparison、tmp/delete-after-2026-12-22/worker4-industry-ticksへbin。固定0187 DLL30A749D8・正常ConfigureFactories、build０警告０エラー・終了０・Check/元turn1入力hash不変、累計２で停止。最終保存全体hashは従来Replay付き再現と異なるため、世界全体の完全一致は未保証。今回保証は該当レーン/原料のtick観測とEnum訂正まで。製品/実ゲーム/元保存/公開物変更/commit/公開なし。次はこの誤読に基づく疑いを反復せず、未検証の容量/入荷先変更などへ戻る。
+
+2026-12-21 11:51 JST 原料タスクを入荷容量とUIの整合へ戻し、既存fixtureの範囲をソース監査。ProductionIntakeWorkerCancelは実PP製造後の入荷待ち→入荷先変更/工員解除の両順序と完成品保持・UI入口を既に含むため、同じ成功例の再実行はしない。IntakeForecastValidityは所有/同盟/戦闘ロック変更を扱うが、管理人解除と入荷先変更を同時に予約した容量境界を直接覆うものではない。
+SetIntakeTargetはStatusを「入荷予約」へ戻し、配送時ResolveProductionIntakesが経路等/格納枠不足の理由を更新する。UIはこのStatusを直接表示し、変更直後の「入荷予約」は即時入荷可能の保証ではない。予測キャッシュは格納容量・管理人を含むRobot・予約・入荷品・所有/戦闘を署名へ含むことを確認したが、組合せの実行結果や画素表示は未検証。次は管理人解除で容量が縮む入荷先への変更＋工員解除を、復元後ConfigureFactoriesを必ず再設定した新しい境界fixtureで調べ、予測からの除外/配送待機理由/完成品一意性を照合する。
+読取監査と再開点記録のみ、追加build/進行０・製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。旧Enum誤読の疑いは再調査せず、現行の入荷予約と配送時判定を区別する。
+
+2026-12-21 12:52 JST 入荷先変更＋工員解除＋管理人解除の順序を新規隔離fixtureで確認。新規Materials104729/cast1/rights2/配置3の隣接２地点を空にした境界構成で、完成頭１個を保留し、入荷先に管理人１体を置く。入荷先を先に変更すると管理人解除予約は拒否。管理人解除を先に予約してから入荷先を変更すると予約自体は残るが、予測は入荷品を先に入れ管理人解除を不成立として容量５/在庫２を保持する。
+実ゲームBeginDeliveryと同じResolveProductionIntakes→部品予約Resolveの順でも、入荷１回・管理人維持・容量５/在庫２となり予測と整合。初期fixtureは逆順でResolveして容量１/入荷待機となり期待assertが失敗したが、この順序は製品進行と異なるので不具合根拠から除外し、diagnostic-reversed-order.txtへ別保存。仕様/製品変更は不要。変更後に『予約がある＝必ず実施』とは扱わず、次は不成立予約のPreviewResults理由が画面で伝わるかを必要な場合に確認する。
+NAS archives/raw-materials/2026-12-21-intake-keeper-orderへProgram/Probe/result/初期失敗/逆順診断、tmp/delete-after-2026-12-22/intake-keeper-orderへbin。固定0187 DLL30A749D8、各復元後ConfigureFactories、最終build０警告０エラー・終了０・Robot.Check合格、全体ターン進行０。新規fixtureなので元セーブ使用なし。実PP製造・追加原料消費・画素表示の検証へ拡大解釈しない。製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。
+
+2026-12-21 13:44 JST 前回の管理人解除→入荷先変更fixtureについて、未確認だった不成立理由を追加観測。保存復元後PreviewResultsと実解決後LastResultsは同じ予約Number1/Owner0/Target1で、ともに「格納庫の使用状況と上限を確認してください」。完成品は入荷済み、管理人は維持される。予測と実解決の理由も一致した。
+画面側Game1.PlannedHangarsのHangarPlanningFailureは対象地点/管理権限で抽出し、予測なら「実施できない予約：」、前回結果なら「前回の予約：」として同Statusを使う。これは表示文字列への接続確認までで、実ウィンドウの視認/配置は未検証。成功済み容量挙動を広く再試験せず、理由の一致１項目に限定した。
+NAS archives/raw-materials/2026-12-21-intake-keeper-reasonsへProgram/Probe/result、tmp/delete-after-2026-12-22/intake-keeper-reasonsへbin。固定0187 DLL30A749D8・各復元後ConfigureFactories、build０警告０エラー・終了０・Robot.Check合格、進行０。製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。次は新しい容量境界/具体的UI欠落が出た場合に限定確認し、この成功fixtureの反復は止める。
+
+2026-12-21 14:41 JST 予約不成立理由の最終表示先を読取確認。Game1.NodeAssembly.csの格納庫下部Text（84,838）は管理操作のホバー中等を除きHangarPlanningFailureを一般メッセージより優先して描画する。前回確認したPreviewResults/LastResults→理由文字列が未使用プロパティではなく実描画入口へ接続されている。実画素の視認や他HUDとの重なりは未検証。
+新しい容量不具合・条件変更がないので、成功済み管理人/入荷fixtureのbuild・再実行はしない。次は新しい境界または具体的な表示欠落を対象にする。読取＋記録のみ、進行０・製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。
+
+2026-12-21 15:44 JST 入荷容量監査の追加読取：RobotStore.StorageLimitはTotalCapacity-ReservedReturnsで、PlaceIntakeはこのStorageLimitを比較するため、回収班等の帰還予約枠が通常の空きへ無条件に数えられる構造ではない。QueueProductionのreservedSlots引数が直接使われていないことだけを根拠に、帰還枠無視の不具合と断定しない。別種の一時reserved引数の意図は未監査。
+新しい再現不具合や対象コード変更がないので、既存成功fixtureは再実行せず、追加build/進行０。次は具体的な容量待機または新しい予約境界を対象にする。読取＋記録のみ、製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。
+
+2026-12-21 17:42 JST 原料定期確認：入荷先変更/工員解除/管理人解除の対象ソースに新規差分なし。既存テストは満杯待機理由の保存復元、空き解消後の一度だけの入荷、追加原料消費なしを既に対象にしている。未採用CPU工場バッチの差分は別作業として保護した。新しい再現条件や具体的なUI欠落がないため、成功済みfixtureの再ビルド・再実行は行わない。
+次は実ログの新しい容量待機、または対象コード変更が出た場合に限定して予測/実解決/表示理由を照合する。追加build/進行０、製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。
+
+2026-12-21 18:52 JST 未監査だったQueueProductionのreservedSlots引数を呼出元まで確認。通常のCompleteProductionは各CompleteSingleProductionへ０を渡し、仕掛品AdvanceWorkpieceも同じ値を受け渡す。現行通常経路では非０の一時枠を受け取って無視している証拠はなく、帰還枠は別途StorageLimitで反映される。未使用引数だけを根拠に容量不具合や追加修正を起こさない。
+これはソース呼出経路の限定確認で、将来の非０呼出や全容量条件の実行保証ではない。新規再現条件がないため成功fixtureの反復build/実行なし。次は具体的な容量待機/表示欠落/対象変更時に検証する。進行０・製品/実ゲーム/元保存/公開物/私用資料変更/commit/公開なし。
+
+2026-12-21 22:47 JST v0.18.8採用コミット7184ce23とv0.18.7採用コミットc7a2696fを比較し、原料入荷/容量予測/製造/仕掛品と格納庫予約理由の描画入口６ファイルに版間差分なし、作業ツリー差分もなしを確認。ローカルには版タグがなくタグ名比較は失敗したため、確認済み採用コミットで比較し直した。新しい不具合証拠・容量境界がないため、成功済みfixtureの再実行や製品修正は行わない。次は新しい実ログの入荷待機または具体的な表示欠落が生じたときに限定検証する。追加build/進行０、実ゲーム/元保存/公開物/私用資料変更/commit/push/公開なし。
+
+2026-12-21 23:46 JST 実ログで容量待機理由を判定できる範囲を追加監査。ReplayLogのproduction項目はProductionAge/ProductionPeriod/IntakeTarget等を保存するが、IntakeFailure・WaitingProductionTurns・WaitingForMapleの結果は含めない。intake項目にもSource/Target/製品ID/所属/部位のみでStatusは含まれない。従ってリプレイのAgeや未着だけから『格納枠不足』『原料不足』を断定できない。既存セーブコピーの実状態/予測結果で照合するか、今後のドメイン診断項目追加を別変更として検証する必要がある。
+今回は対象処理に新規差分・再現不具合なし。ゲームの待機ロジックやコストを変更せず、成功済みfixtureの重複実行なし。次の具体的な待機を調べる際はこの記録欠落を前提に扱う。追加build/進行０、製品/実ゲーム/元保存/公開物/私用資料変更/commit/push/releaseなし。
