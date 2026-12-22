@@ -2,7 +2,7 @@ using FolderVerse;using System.Reflection;
 AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY",args[0]+Path.DirectorySeparatorChar);
 const BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic,S=BindingFlags.Static|BindingFlags.NonPublic;
 var planner=typeof(WorldSetup).Assembly.GetType("FolderVerse.ComputerFactoryBatches")!.GetMethod("Plan",S)!;
-WorldSetup Fresh(bool isolate=true){var saved=AutoSaveStore.Read<object>(args[1]);var w=(WorldSetup)saved.GetType().GetProperty("World")!.GetValue(saved)!;if(isolate)foreach(var n in w.Nodes.All)w.Robots.Workshops[n.Id].Automation=n.Id==82?NodeAutomation.Gentle:NodeAutomation.Manual;return w;}
+WorldSetup Fresh(bool isolate=true){var saved=AutoSaveStore.Read<object>(args[1]);var w=(WorldSetup)saved.GetType().GetProperty("World")!.GetValue(saved)!;w.Robots.ConfigureFactories(w);if(isolate)foreach(var n in w.Nodes.All)w.Robots.Workshops[n.Id].Automation=n.Id==82?NodeAutomation.Gentle:NodeAutomation.Manual;return w;}
 void Plan(WorldSetup w,bool all=true)=>planner.Invoke(null,new object[]{w,all});
 void Check(bool ok,string text){if(!ok)throw new Exception(text);Console.WriteLine("PASS "+text);}
 bool Started(WorldSetup w)=>w.Robots.Workshops[82].ProductionLines.Any(l=>!l.CycleFinished);
@@ -26,3 +26,5 @@ for(int tick=0;tick<1000&&!line.CycleFinished;tick++)typeof(RobotWorkshop).GetMe
 Check(line.CycleFinished&&line.DoNotRepeat&&stock.Nodes[82].MaplePackages.Sum(p=>p.Units)<rawBefore,"existing finite production consumes real raw and finishes");Check(stock.Nodes[82].Robots.Count(r=>r.Owner==owner&&r.Parts==RobotParts.Complete&&stock.Training[owner].Eligible(r))==before+1,"real intake and protected assembly add one eligible complete robot");Check(test.Population.Turn==28,"fixture does not advance global turns");
 var allWorld=Fresh(false);var prior=allWorld.Nodes.All.SelectMany(n=>allWorld.Robots.Workshops[n.Id].ProductionLines.Where(l=>l.CycleFinished).Select(l=>(n.Owner,Line:l))).ToArray();Plan(allWorld);Check(prior.Where(x=>!x.Line.CycleFinished).GroupBy(x=>x.Owner).All(g=>g.Count()==1),"at most one new batch per country");
 Console.WriteLine("PASS finished manufacturing batch safeguards and actual completion");
+
+PendingDemandChecks.Run(args);

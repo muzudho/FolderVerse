@@ -9,6 +9,7 @@ internal static class ComputerFactoryBatches
     {
         if(world.EquipmentMode!=RobotEquipmentMode.Materials)return;
         var stock=world.Robots;
+        var projected=stock.PartPlanning.Preview(world);
         foreach(var country in world.Nodes.All.Where(n=>ComputerFactoryManagement.Managed(world,n,automaticAll)).GroupBy(n=>n.Owner))
         {
             var choices=country.SelectMany(node=>{
@@ -26,7 +27,7 @@ internal static class ComputerFactoryBatches
                     .SelectMany(x=>Enumerable.Range(0,x.line.PlanCount).Where(plan=>plan!=3)
                         .Select(plan=>(Plan:plan,Product:x.line.PlanAt(plan).Preview(node.Owner)))
                         .Where(p=>RobotWorld.RawMaterials.All(m=>RobotWorld.RawCost(p.Product,m)<=stock.AvailableRaw(node.Id,m)) &&
-                            store.Robots.Any(r=>r.Owner==node.Owner && !r.FactoryWorker && !r.HarvestWorker && !r.WarehouseKeeper &&
+                            projected.Nodes[node.Id].Robots.Any(r=>r.Owner==node.Owner && !r.FactoryWorker && !r.HarvestWorker && !r.WarehouseKeeper &&
                                 !stock.AssemblyLocked(node.Id,r) && (r.Parts&p.Product.Parts)==0 &&
                                 (r.Parts|p.Product.Parts)==RobotParts.Complete && stock.Training[node.Owner].Eligible(r.Merge(p.Product,node.Owner))))
                         .Select(p=>(Line:x.line,Plan:p.Plan,Score:ComputerFactoryManagement.LocationScore(world,node.Id,p.Product,
