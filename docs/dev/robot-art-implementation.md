@@ -1815,3 +1815,9 @@ NAS archives/robot-art-implementation/2026-12-21-live0187-after3350へchanges/sp
 
 2026-12-22 00:33 JST 旧0187リプレイの未調査3878～3942（65行）を限定保全。配送robot４行中、301/3882～3883の1066（頭脚・紙）が11→10へ移動し全payload差０。3884/3885の757/81は損傷・脚Origin（757はOwnerも）変化で、素材欄の変更ではない。隊長/一体型の新しい描画条件は０。NAS archives/robot-art-implementation/2026-12-22-live0187-after3877へchanges/summary/pair-check。
 最新リプレイの一覧から別ファイルreplay-20261221-133555-c8e617cdb3ff4053a0b99d39e01320f0.jsonlを発見し、共有読取のheaderだけ確認：版0.18.8.0、Materials/ComputerOnly、world2101449373/cast2121383062/placement116439389、54Cells。旧3942のsequenceをこの新ファイルへ引き継がない。次回は新0188ファイルをsequence1から別セッションとして保全・照合する。0189公開済みだが観測headerを189と読み替えない。追加build/進行/画像生成/製品/実ゲーム/元保存/公開物/私用資料変更/commit/push/releaseなし。
+
+2026-12-22 09:22 JST 新0188の保全済みseq1～197を素材表示対象として初走査。302～310ターンのdelivery.resolveでrobot差分15行、Captain/一体型の現存payloadは０。同一snapshot対/IDの４移動対は全フィールド差０、残７行は組替え/分離合体などの因果確認待ち。NAS archives/robot-art-implementation/2026-12-22-live0188-through197へchanges/special/summary/pair-check。Captain/一体型が０なのはこの配送抽出範囲であり、世界に存在しない・描画できないという意味ではない。新しい描画種類がないため既存描画fixtureの再実行はしない。
+版0.18.8.0、world2101449373/cast2121383062/placement116439389で旧0187と分離。素材検索の次は新0188 seq198、CPU1945/Replay198と同じ末尾だが用途を分ける。実画素未検証、追加build/世界進行/製品/実ゲーム/元保存/公開物/私用資料変更/commit/push/releaseなし。C整理には介入しない。
+
+2026-12-22 10:18 JST 保全済み新0188 seq1～197の未分類７行を全フィールド比較。303/25～26は81/84のPS胴とシリコン胴の相互交換（84所属17→14）。303/27～28は1188から紙頭が外れ1195頭単体が追加、304/53～54は1188に紙頭が戻り1194頭単体が消去。1188の頭なし期間のHeadMaterial=PPは非装着部位の値であり、紙頭がPPへ変質したとは数えない。306/94は437のDefenseOnly付与のみ。
+NAS archives/robot-art-implementation/2026-12-22-live0188-through197/remaining-field-audit.jsonへbefore/afterと差分を保存。初回スクリプトの追加/削除null処理を修正し、７行assert付きでエラーなく再実行・結果を上書きした。全注文の接続や実画素保証は未実施だが、今回の差分から素材消失は確認されない。元リプレイは56912699 bytesで無更新、カーソル198を維持。新規描画条件がないため既存描画試験を再実行せず、製品/実ゲーム/元保存/公開物/私用資料/commit/push/releaseは変更なし。

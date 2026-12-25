@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "pausedAt": "2026-12-25T00:03:00+09:00",
+  "pauseWindow": {
+    "start": "2026-12-25T00:00:00+09:00",
+    "endExclusive": "2027-01-06T00:00:00+09:00"
+  },
+  "tasks": [
+    {
+      "id": "folderverse",
+      "name": "FolderVerse ９種の素材ロボット実装",
+      "previousStatus": "ACTIVE",
+      "status": "PAUSED",
+      "verified": true,
+      "rrule": "FREQ=HOURLY;BYMINUTE=15;BYSECOND=0"
+    },
+    {
+      "id": "folderverse-2",
+      "name": "FolderVerse 原材料の採取とロボット製造",
+      "previousStatus": "ACTIVE",
+      "status": "PAUSED",
+      "verified": true,
+      "rrule": "FREQ=HOURLY;BYMINUTE=45;BYSECOND=0"
+    },
+    {
+      "id": "folderverse-cpu",
+      "name": "FolderVerse CPU強化と収束調査",
+      "previousStatus": "ACTIVE",
+      "status": "PAUSED",
+      "verified": true,
+      "rrule": "FREQ=HOURLY;BYMINUTE=0,15,30,45;BYSECOND=0"
+    },
+    {
+      "id": "folderverse-hdd",
+      "name": "FolderVerse 月次HDDバックアップ",
+      "previousStatus": "ACTIVE",
+      "status": "PAUSED",
+      "verified": true,
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=9;BYHOUR=21;BYMINUTE=0;BYSECOND=0"
+    },
+    {
+      "id": "811db651-4a31-4701-80e1-62936edda0a2",
+      "name": "FolderVerse 検証済み変更を１時間ごとにパッチ公開",
+      "previousStatus": "ACTIVE",
+      "status": "PAUSED",
+      "verified": true,
+      "rrule": "FREQ=HOURLY;INTERVAL=1"
+    },
+    {
+      "id": "39c25bf5-251c-4fb5-a3fe-6b6640f50e51",
+      "name": "FolderVerse 古いパッチ版を週次整理",
+      "previousStatus": "ACTIVE",
+      "status": "PAUSED",
+      "verified": true,
+      "rrule": "FREQ=WEEKLY;BYDAY=SU;BYHOUR=4;BYMINUTE=0;BYSECOND=0"
+    }
+  ],
+  "previouslyPaused": [],
+  "unmet": [],
+  "notes": "停止ツール成功後、各automation.tomlのPAUSED、既存promptハッシュと頻度を確認。ゲーム停止・再起動・ビルド・公開は実施せず。再開は別予約に委任。"
+}
