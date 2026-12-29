@@ -20,19 +20,20 @@ public sealed class ChannelSettings
 public sealed class ChannelController:IDisposable
 {
     private readonly string root,settingsFile,save;
-    private readonly HttpClient http=new(){Timeout=TimeSpan.FromMinutes(15)};
+    private readonly HttpClient http;
     private readonly ReleaseInstaller installer;
     private DateTimeOffset nextCheck=DateTimeOffset.MinValue;
     private DateTimeOffset? healthySince;
     private Process? process;
-    private bool busy,disposed,manualCheck;
+    private bool busy,disposed,manualCheck,retryFailed;
     public ChannelSettings Settings {get;}
     public string Message {get;private set;}="観戦を開始すると、対応するリリース版を取得します。";
     public string Version=>Settings.Current?.Tag??"未インストール";
     public bool HasProcess=>process!=null && !process.HasExited;
     public ChannelStatus? Status {get;private set;}
-    public ChannelController(string directory)
+    public ChannelController(string directory,HttpMessageHandler? handler=null)
     {
+        http=handler is null?new HttpClient():new HttpClient(handler);http.Timeout=TimeSpan.FromMinutes(15);
         root=Path.GetFullPath(directory);Directory.CreateDirectory(root);
         settingsFile=Path.Combine(root,"channel.json");save=Path.Combine(root,"profile","autosave.json.gz");
         Settings=ChannelProtocol.Read<ChannelSettings>(settingsFile)??new();
@@ -65,6 +66,11 @@ public sealed class ChannelController:IDisposable
     public void StartWatching(){Settings.Watching=true;nextCheck=DateTimeOffset.MinValue;SaveSettings();}
     public void StopWatching(){Settings.Watching=false;CancelUpdate();SaveSettings();Message="自動更新を停止しました。起動中のゲームはそのまま続けられます。";}
     public void CheckSoon(){nextCheck=DateTimeOffset.MinValue;manualCheck=true;}
+    public bool CanRetryFailed=>!busy&&!disposed&&Settings.Switch is null&&Settings.Failed.Count>0;
+    public void RetryFailedRelease(){
+        if(!CanRetryFailed){Message="再試行対象がないか、更新処理中です。";return;}
+        retryFailed=true;CheckSoon();Message="失敗した最新の対応版を１回だけ再試行します。";
+    }
     private void CancelUpdate()
     {if(Settings.Run is {} run)ChannelProtocol.Write(Path.Combine(run.Session,"command.json"),new ChannelCommand(1,"cancel"));}
     public async Task Tick(CancellationToken cancel=default)
@@ -97,17 +103,22 @@ public sealed class ChannelController:IDisposable
             }
             if(!Settings.AutoUpdate)CancelUpdate();
             if((Settings.Watching || manualCheck) && DateTimeOffset.UtcNow>=nextCheck){
-                manualCheck=false;
+                var retry=retryFailed;retryFailed=false;manualCheck=false;
                 nextCheck=DateTimeOffset.UtcNow.AddMinutes(5);
                 Message="GitHubのリリースを確認しています…";
                 var release=await installer.Latest(Settings.Prerelease,cancel);
-                if(release!=null && !Settings.Failed.Contains(release.Id) && release.Id!=(Settings.Current?.Id??-1) && release.Id!=(Settings.Available?.Id??-1) && (Settings.Current?.Id??0)<release.Id){
+                var retryThis=retry&&release is not null&&Settings.Failed.Contains(release.Id);
+                if(release!=null && (!Settings.Failed.Contains(release.Id)||retryThis) && release.Id!=(Settings.Current?.Id??-1) && release.Id!=(Settings.Available?.Id??-1) && (Settings.Current?.Id??0)<release.Id){
                     Message=release.Tag+" をダウンロードしています…";
-                    try{Settings.Available=await installer.Install(release,cancel);SaveSettings();}
+                    try{var installed=await installer.Install(release,cancel);Settings.Available=installed;if(retryThis)Settings.Failed.Remove(release.Id);SaveSettings();}
                     catch(InvalidDataException){Settings.Failed.Add(release.Id);SaveSettings();throw;}
                 }
-                if(process==null && Settings.Current==null && Settings.Available==null)Message="チャンネル連携に対応したリリースの公開待ちです。手元の対応版も登録できます。";
-                else if(Settings.Available==null)Message="更新の確認が完了しました。";
+                else if(release is not null&&Settings.Failed.Contains(release.Id))Message=release.Tag+" は前回の更新に失敗しました。［失敗した版を再試行］で再確認できます。";
+                else if(retry)Message="最新の対応版は再試行対象ではありません。以前の失敗記録は保持しています。";
+                if(!retry&&(release is null||!Settings.Failed.Contains(release.Id))){
+                    if(process==null && Settings.Current==null && Settings.Available==null)Message="チャンネル連携に対応したリリースの公開待ちです。手元の対応版も登録できます。";
+                    else if(Settings.Available==null)Message="更新の確認が完了しました。";
+                }
             }
             if(Settings.Watching && process==null){
                 if(Settings.Switch!=null){await RollBack("前回の更新を復旧します。");return;}

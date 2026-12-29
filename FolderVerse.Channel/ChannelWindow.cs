@@ -7,6 +7,7 @@ public sealed class ChannelWindow:Form
     private readonly Label status=new(){AutoSize=true,MaximumSize=new Size(650,0)};
     private readonly Label version=new(){AutoSize=true};
     private bool quitting;
+    private readonly Button retry;
     public ChannelWindow(string? directory=null,bool preview=false)
     {
         controller=new(directory??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FolderVerse.Channel"));
@@ -19,6 +20,7 @@ public sealed class ChannelWindow:Form
         var buttons=new FlowLayoutPanel{AutoSize=true,Margin=new(0,18,0,12)};
         AddButton(buttons,"観戦を開始",()=>{controller.StartWatching();return Task.CompletedTask;});
         AddButton(buttons,"更新を確認",()=>{controller.CheckSoon();return Task.CompletedTask;});
+        retry=AddButton(buttons,"失敗した版を再試行",()=>{controller.RetryFailedRelease();return Task.CompletedTask;});
         AddButton(buttons,"自動運転を停止",()=>{controller.StopWatching();return Task.CompletedTask;});layout.Controls.Add(buttons);
         var update=new CheckBox{Text="観戦中に自動更新する（操作中は待つ）",Checked=controller.Settings.AutoUpdate,AutoSize=true};
         update.CheckedChanged+=(_,_)=>{controller.Settings.AutoUpdate=update.Checked;controller.SaveSettings();};layout.Controls.Add(update);
@@ -38,12 +40,12 @@ public sealed class ChannelWindow:Form
         FormClosing+=(_,e)=>{if(!quitting && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
         timer.Tick+=async(_,_)=>{await controller.Tick();RefreshStatus();};if(!preview)timer.Start();RefreshStatus();
     }
-    private void AddButton(Control parent,string text,Func<Task> action)
+    private Button AddButton(Control parent,string text,Func<Task> action)
     {
         var button=new Button{Text=text,AutoSize=true,Padding=new(8),BackColor=Color.FromArgb(229,210,171),ForeColor=Color.FromArgb(20,36,46),FlatStyle=FlatStyle.Flat};
-        button.Click+=async(_,_)=>{button.Enabled=false;try{await action();await controller.Tick();}catch(Exception e){MessageBox.Show(this,e.Message,Text);}finally{button.Enabled=true;RefreshStatus();}};parent.Controls.Add(button);
+        button.Click+=async(_,_)=>{button.Enabled=false;try{await action();await controller.Tick();}catch(Exception e){MessageBox.Show(this,e.Message,Text);}finally{button.Enabled=true;RefreshStatus();}};parent.Controls.Add(button);return button;
     }
-    private void RefreshStatus(){version.Text="ゲーム版："+controller.Version;var state=controller.Status;status.Text=controller.Message+(state==null?"":$"\n{state.Turn} 全体ターン / {(state.Mode=="watching"?"観戦中":"操作中・一時停止")} / {state.Message}");}
+    private void RefreshStatus(){retry.Enabled=controller.CanRetryFailed;version.Text="ゲーム版："+controller.Version;var state=controller.Status;status.Text=controller.Message+(state==null?"":$"\n{state.Turn} 全体ターン / {(state.Mode=="watching"?"観戦中":"操作中・一時停止")} / {state.Message}");}
     private void RestoreWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
     protected override void Dispose(bool disposing){if(disposing){timer.Dispose();tray.Dispose();controller.Dispose();}base.Dispose(disposing);}
 }

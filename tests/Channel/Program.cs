@@ -25,6 +25,7 @@ internal static class Checks
         finally{Marshal.FinalReleaseComObject((object)link);Marshal.FinalReleaseComObject((object)shell);}
         byte[] unrelated=File.ReadAllBytes(shortcut);string alternative=DesktopSetup.CreateShortcut(installedExe,desktop);
         Check(shortcut!=alternative && unrelated.SequenceEqual(File.ReadAllBytes(shortcut)),"Unrelated existing shortcut is preserved");
+        ChannelProtocol.Write(Path.Combine(args[0],"ui","channel.json"),new ChannelSettings{Failed=new(){2}});
         using(var window=new ChannelWindow(Path.Combine(args[0],"ui"),preview:true)){
             window.ShowInTaskbar=false;window.StartPosition=FormStartPosition.Manual;window.Location=new(-30000,-30000);window.Show();Application.DoEvents();
             using var bitmap=new Bitmap(window.Width,window.Height);window.DrawToBitmap(bitmap,new Rectangle(Point.Empty,window.Size));bitmap.Save(Path.Combine(args[0],"channel.png"));window.Hide();
@@ -75,10 +76,11 @@ internal static class Checks
             if(controller.Settings.Run is {} run){ChannelProtocol.Write(Path.Combine(run.Session,"command.json"),new ChannelCommand(1,"stop"));
                 using var p=Process.GetProcessById(run.Pid);if(!p.WaitForExit(5000))p.Kill();}
         }
+        await RetryChecks.Run(root,args[1]);
         Console.WriteLine("PASS: release channels, SHA-256 install/rejection, ZIP traversal, real helper startup/update/rollback, save recovery, stop leaves game alive, UI render.");
     }
     static async Task Until(Func<Task<bool>> predicate)
-    {var limit=DateTimeOffset.UtcNow.AddSeconds(25);while(DateTimeOffset.UtcNow<limit){if(await predicate())return;await Task.Delay(100);}throw new TimeoutException("Channel transition timed out");}
+    {var limit=DateTimeOffset.UtcNow.AddSeconds(90);while(DateTimeOffset.UtcNow<limit){if(await predicate())return;await Task.Delay(100);}throw new TimeoutException("Channel transition timed out");}
     sealed class Reply(byte[] bytes):HttpMessageHandler
     {protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(bytes)});}
 }

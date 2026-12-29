@@ -23,3 +23,9 @@ SSBではプレー記録と再生位置も保存し、球が動いている最�
 
 既存の検証例：tests/Channel、tests/ChannelFakeGame、tests/GameChannel。
 公式API：[Releases](https://docs.github.com/en/rest/releases/releases)、[Assets](https://docs.github.com/en/rest/releases/assets)。
+
+## 失敗版の明示再試行（チャンネル v0.1.1）
+
+Failed に入った版を通常の更新確認で繰り返し起動しない。［失敗した版を再試行］は最新の対応版にだけ１回の例外を与え、検証が成功して Available に入った時点でその ID の失敗記録だけを解除する。通信・検証エラーでは保持し、再度の起動失敗では RollBack が再登録する。他の失敗記録、Watching、AutoUpdate、現在のゲーム・セーブを直接変更しない。更新・復旧中の再試行を拒否する。
+
+tests/Channel/RetryChecks.cs は HTTP 応答と隔離ヘルパーで、通常確認の除外・成功時の選択解除・通信/ダイジェスト失敗・手動ゲームの待機・再失敗の保存復旧を検証する。`--install-only` でチャンネル本体とショートカットだけを準備できる。ゲームの自動更新と、チャンネル自身の差し替えは別で、起動中の旧チャンネルには新ボタンは追加されない。

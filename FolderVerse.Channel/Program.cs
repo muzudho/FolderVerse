@@ -4,11 +4,11 @@ internal static class Program
     [STAThread] private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        if(args.Contains("--setup") || args.Contains("--create-desktop-shortcut")){
+        if(args.Contains("--setup") || args.Contains("--install-only") || args.Contains("--create-desktop-shortcut")){
             try{
-                if(args.Contains("--setup")){
+                if(args.Contains("--setup") || args.Contains("--install-only")){
                     string exe=DesktopSetup.Install(AppContext.BaseDirectory);
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe){UseShellExecute=true});
+                    if(!args.Contains("--install-only"))System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe){UseShellExecute=true});
                 }else{DesktopSetup.CreateShortcut(Environment.ProcessPath!);MessageBox.Show("デスクトップにショートカットを作成しました。",DesktopSetup.Name);}
             }catch(Exception e){Environment.ExitCode=1;MessageBox.Show(e.Message,DesktopSetup.Name,MessageBoxButtons.OK,MessageBoxIcon.Error);}
             return;
